@@ -48,6 +48,7 @@ Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite loca
 - Evitar bugs de fuso horário: manipular datas como strings `YYYY-MM-DD` e usar `Date.UTC` quando precisar de aritmética de datas.
 - Manter o código simples, modular, bem tipado (`strict: true`) e fácil de explicar ou alterar ao vivo.
 - **Comentários no código**: não comentar o óbvio ("o quê" o código já diz); adicionar comentários curtos apenas para explicar o **"por quê"** de regras financeiras, pegadinhas de fontes externas ou decisões não óbvias (ex.: Equação de Fisher, 252 dias úteis, filtro exato `IMA-B`, fatiamento do BCB, `Date.UTC`, compatibilidade entre SOs).
+- **Docblocks (TSDoc enxuto)**: usar `/** ... */` curtos (1–3 linhas) em funções e métodos **públicos/exportados** para documentar o que o tipo não expressa — contrato, unidades financeiras (ex.: `% a.d.` vs decimal), efeitos colaterais (ex.: gravação em disco, chamadas HTTP) e casos de borda. Não repetir tipos (`@param {tipo}` / `@returns {tipo}`) nem adicionar docblocks em helpers privados óbvios.
 
 ## Fluxo de trabalho com IA e Git
 
