@@ -55,6 +55,6 @@ Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite loca
 - Ao concluir uma funcionalidade ou alteração relevante, apresentar sempre um resumo claro explicando **o que foi alterado em cada arquivo e o porquê** (em ordem útil para revisão e aprendizado).
 - Fazer commits pequenos e incrementais por funcionalidade usando **Conventional Commits** (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`), sempre com mensagens curtas, claras e em **português (PT-BR)**.
 - Ao concluir qualquer funcionalidade ou mudança relevante, se o usuário não tiver pedido para commitar diretamente, sugerir ao final os comandos exatos de `git add <arquivos>` e `git commit -m "<tipo>: <descrição em PT-BR>"` (evitando `git add .` cego). Se o usuário pedir para o agente commitar, seguir o mesmo padrão de Conventional Commits em PT-BR.
-- Nunca commitar credenciais, `.env` ou a pasta `notes/` (ignorada no `.gitignore`).
+- Nunca commitar credenciais, `.env` ou arquivos `.pdf` do enunciado (ignorados no `.gitignore`).
 - Após alterar código TypeScript, rodar `npm run typecheck` e verificar a execução real do módulo alterado antes de concluir.
 - Ao gerar ou ajustar gráficos PNG, usar fundo branco sólido (`#ffffff`) para legibilidade nos temas claro e escuro do GitHub.

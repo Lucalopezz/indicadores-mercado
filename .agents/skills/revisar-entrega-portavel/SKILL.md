@@ -30,6 +30,6 @@ Execute este checklist antes de finalizar marcos importantes ou antes de enviar 
 
 ## 4. Higiene de Git e privacidade
 
-- [ ] Rodar `git status` e confirmar que `notes/`, `.env`, `node_modules/` e credenciais **não** estão rastreados nem staged.
+- [ ] Rodar `git status` e confirmar que arquivos `.pdf`, `.env`, `node_modules/` e credenciais **não** estão rastreados nem staged.
 - [ ] Conferir se o `README.md` referencia apenas imagens que existem em `output/` e estão commitadas.
 - [ ] Sugerir comandos exatos de `git add <arquivos>` e `git commit -m "<tipo>: <mensagem>"` seguindo Conventional Commits.
