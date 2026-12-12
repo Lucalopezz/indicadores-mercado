@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+// path.resolve garante caminho portável entre Linux, macOS e Windows
 export const CAMINHO_BANCO_PADRAO = path.resolve(
   process.cwd(),
   'data',

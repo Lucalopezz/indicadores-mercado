@@ -14,7 +14,8 @@ export interface IndicadorMetadata {
 }
 
 export interface Cotacao {
-  data: string; // Formato ISO YYYY-MM-DD
+  // Formato ISO YYYY-MM-DD evita ambiguidade regional (DD/MM vs MM/DD) e bugs de fuso horário
+  data: string;
   valor: number;
 }
 
