@@ -120,6 +120,7 @@ function validarValorNumerico(valor: number, contexto: string): void {
   }
 }
 
+// Converte uma linha retornada pelo SQLite em um objeto Cotacao, validando os tipos de dados
 function converterLinhaCotacao(linha: Record<string, SqlValue>): Cotacao {
   const data = linha['data'];
   const valor = linha['valor'];
@@ -133,6 +134,7 @@ function converterLinhaCotacao(linha: Record<string, SqlValue>): Cotacao {
   return { data, valor };
 }
 
+// Converte uma linha retornada pelo SQLite em um objeto IndicadorMetadata, validando os tipos de dados
 function converterLinhaIndicador(linha: Record<string, SqlValue>): IndicadorMetadata {
   const codigo = linha['codigo'];
   const nome = linha['nome'];
