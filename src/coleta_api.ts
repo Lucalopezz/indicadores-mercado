@@ -93,11 +93,18 @@ function somarDiasUtc(dataIso: string, dias: number): string {
   );
 }
 
+/**
+ * Retorna a data atual no formato ISO `YYYY-MM-DD` segundo o fuso `America/Sao_Paulo`,
+ * garantindo alinhamento com o calendário oficial da B3 e do BCB mesmo em máquinas UTC.
+ */
 export function obterDataHojeBrasilia(agora: Date = new Date()): string {
   // Usa fuso de São Paulo para refletir o calendário oficial da B3/BCB mesmo em servidores UTC
   return FORMATADOR_DATA_SAO_PAULO.format(agora);
 }
 
+/**
+ * Converte data ISO (`YYYY-MM-DD`) para o formato esperado na query string do BCB SGS (`DD/MM/YYYY`).
+ */
 export function formatarDataParaBcb(dataIso: string): string {
   const { ano, mes, dia } = extrairPartesDataIso(dataIso);
   const diaStr = String(dia).padStart(2, '0');
@@ -106,6 +113,10 @@ export function formatarDataParaBcb(dataIso: string): string {
   return `${diaStr}/${mesStr}/${anoStr}`;
 }
 
+/**
+ * Converte data brasileira (`DD/MM/YYYY`) retornada pelo BCB SGS para ISO `YYYY-MM-DD`,
+ * validando a existência da data no calendário via `Date.UTC`.
+ */
 export function converterDataBcbParaIso(dataBr: string): string {
   const limpa = dataBr.trim();
   const match = REGEX_DATA_BR.exec(limpa);
@@ -130,6 +141,10 @@ export function converterDataBcbParaIso(dataBr: string): string {
   return formatarPartesDataIso(ano, mes, dia);
 }
 
+/**
+ * Faz o parse de números decimais nos formatos internacional (`"0.024620"`) e brasileiro
+ * (`"6.842,15"`, `"0,32"`). Lança erro se a string estiver vazia ou resultar em valor não finito.
+ */
 export function converterNumeroDecimal(bruto: string, contexto: string): number {
   const limpo = bruto.trim();
   if (limpo === '') {
@@ -149,6 +164,10 @@ export function converterNumeroDecimal(bruto: string, contexto: string): number 
   return numero;
 }
 
+/**
+ * Define a data inicial de coleta: usa `dataInicialPadrao` na carga inicial ou retoma a partir
+ * de `ultimaDataBanco` (inclusiva) na atualização incremental para absorver eventuais revisões.
+ */
 export function determinarDataInicialColeta(
   ultimaDataBanco: string | null,
   dataInicialPadrao: string = DATA_INICIAL_PADRAO,
@@ -166,6 +185,10 @@ export function determinarDataInicialColeta(
   return ultimaDataBanco > dataInicialPadrao ? ultimaDataBanco : dataInicialPadrao;
 }
 
+/**
+ * Divide um intervalo inclusivo (`YYYY-MM-DD`) em janelas contíguas de até `tamanhoAnos` anos
+ * sem sobreposição, respeitando o limite de 10 anos por requisição de séries diárias do BCB SGS.
+ */
 export function gerarJanelasBcb(
   dataInicial: string,
   dataFinal: string,
@@ -210,6 +233,10 @@ function deduplicarEOrdenarCotacoes(cotacoes: readonly Cotacao[]): Cotacao[] {
     .map(([data, valor]) => ({ data, valor }));
 }
 
+/**
+ * Valida e converte o array JSON retornado pelo BCB SGS para `Cotacao[]` ordenado por `data ASC`,
+ * ignorando observações com `valor` vazio/nulo e deduplicando por data.
+ */
 export function parsearRespostaBcb(payload: unknown, contexto: string): Cotacao[] {
   if (!Array.isArray(payload)) {
     throw new Error(`Resposta inesperada do BCB (${contexto}): esperado um array JSON.`);
@@ -250,6 +277,11 @@ export function parsearRespostaBcb(payload: unknown, contexto: string): Cotacao[
   return deduplicarEOrdenarCotacoes(cotacoes);
 }
 
+/**
+ * Valida e extrai fechamentos diários (`close`) do endpoint `/v8/finance/chart` do Yahoo Finance,
+ * convertendo timestamps Unix no fuso `America/Sao_Paulo`, descartando `null`/valores `<= 0`
+ * e restringindo o resultado ao intervalo inclusivo `[dataInicial, dataFinal]`.
+ */
 export function parsearRespostaYahooChart(
   payload: unknown,
   dataInicial: string,
@@ -386,6 +418,10 @@ async function buscarJsonComRetry(
   );
 }
 
+/**
+ * Consulta uma série histórica do BCB SGS (ex.: CDI `12` em `% a.d.`, IPCA `433` em `% a.m.`),
+ * fatiando em blocos de 5 anos com pausa entre fatias e retry automático em falhas transitórias.
+ */
 export async function coletarSerieBcb(
   codigoSgs: number,
   nomeIndicador: string,
@@ -421,6 +457,10 @@ export async function coletarSerieBcb(
   return deduplicarEOrdenarCotacoes(todasCotacoes);
 }
 
+/**
+ * Coleta fechamentos diários em pontos do Ibovespa (`^BVSP`) via endpoint público do Yahoo Finance
+ * no intervalo inclusivo `[dataInicial, dataFinal]`.
+ */
 export async function coletarIbovespaYahoo(
   dataInicial: string,
   dataFinal: string,
@@ -477,6 +517,10 @@ const INDICADORES_API: readonly ConfiguracaoIndicadorApi[] = [
   },
 ];
 
+/**
+ * Orquestra a coleta incremental e idempotente de CDI, IPCA e Ibovespa via API,
+ * gravando metadados e cotações brutas no banco SQLite local.
+ */
 export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
   const caminhoBanco = opcoes?.caminhoBanco ?? CAMINHO_BANCO_PADRAO;
   const dataInicialPadrao = opcoes?.dataInicialPadrao ?? DATA_INICIAL_PADRAO;

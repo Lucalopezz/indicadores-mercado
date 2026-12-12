@@ -166,6 +166,10 @@ function converterLinhaIndicador(linha: Record<string, SqlValue>): IndicadorMeta
   };
 }
 
+/**
+ * Conexão com o banco SQLite local (`indicadores` e `cotacoes`) sobre `sql.js` (WASM).
+ * Operações de escrita persistem automaticamente o binário `.db` em disco ao final.
+ */
 export class BancoIndicadores {
   readonly caminho: string;
   private readonly db: Database;
@@ -184,6 +188,10 @@ export class BancoIndicadores {
     }
   }
 
+  /**
+   * Cadastra ou atualiza os metadados de um indicador (`ON CONFLICT(codigo) DO UPDATE`)
+   * e persiste imediatamente o arquivo `.db` em disco.
+   */
   salvarIndicador(meta: IndicadorMetadata): void {
     this.garantirAberto();
 
@@ -213,6 +221,11 @@ export class BancoIndicadores {
     this.persistir();
   }
 
+  /**
+   * Grava um lote de cotações brutas em transação atômica com UPSERT idempotente
+   * (`ON CONFLICT(indicador_codigo, data) DO UPDATE`). Valida datas (`YYYY-MM-DD`) e
+   * números finitos antes de iniciar a transação e persiste o `.db` em disco no `COMMIT`.
+   */
   salvarCotacoes(codigo: CodigoIndicador, cotacoes: readonly Cotacao[]): number {
     this.garantirAberto();
 
@@ -261,6 +274,9 @@ export class BancoIndicadores {
     return cotacoes.length;
   }
 
+  /**
+   * Lista os metadados de todos os indicadores cadastrados em ordem alfabética de `codigo`.
+   */
   buscarIndicadores(): IndicadorMetadata[] {
     this.garantirAberto();
 
@@ -282,6 +298,10 @@ export class BancoIndicadores {
     return indicadores;
   }
 
+  /**
+   * Retorna a série histórica de um indicador ordenada cronologicamente (`data ASC`),
+   * nos valores crus armazenados no banco. Os filtros `dataInicio` e `dataFim` são inclusivos (`YYYY-MM-DD`).
+   */
   buscarCotacoes(
     codigo: CodigoIndicador,
     dataInicio?: string,
@@ -326,6 +346,10 @@ export class BancoIndicadores {
     return cotacoes;
   }
 
+  /**
+   * Retorna a maior data (`YYYY-MM-DD`) gravada para o indicador, ou `null` se a série
+   * ainda estiver vazia. Usado pelas etapas de coleta para atualização incremental.
+   */
   buscarUltimaData(codigo: CodigoIndicador): string | null {
     this.garantirAberto();
 
@@ -358,6 +382,9 @@ export class BancoIndicadores {
     }
   }
 
+  /**
+   * Retorna o total de registros em `cotacoes` (filtrado por indicador quando `codigo` é informado).
+   */
   contarCotacoes(codigo?: CodigoIndicador): number {
     this.garantirAberto();
 
@@ -389,6 +416,10 @@ export class BancoIndicadores {
     }
   }
 
+  /**
+   * Exporta o estado atual em memória do `sql.js` e sobrescreve o arquivo `.db` em disco,
+   * criando o diretório pai automaticamente se necessário.
+   */
   persistir(): void {
     this.garantirAberto();
 
@@ -400,6 +431,9 @@ export class BancoIndicadores {
     fs.writeFileSync(this.caminho, Buffer.from(conteudoBinario));
   }
 
+  /**
+   * Libera a memória WASM da instância SQLite. Idempotente (pode ser chamado mais de uma vez).
+   */
   fechar(): void {
     if (this.fechado) {
       return;
@@ -410,6 +444,10 @@ export class BancoIndicadores {
   }
 }
 
+/**
+ * Abre um banco SQLite existente ou cria um novo em `caminho` (padrão: `data/indicadores.db`),
+ * habilita `PRAGMA foreign_keys = ON` e garante o schema (`indicadores` e `cotacoes`).
+ */
 export async function abrirBanco(
   caminho: string = CAMINHO_BANCO_PADRAO,
 ): Promise<BancoIndicadores> {
