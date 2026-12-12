@@ -244,6 +244,7 @@ export class BancoIndicadores {
         stmt.free();
       }
 
+      // Commit após todas as inserções/atualizações do lote, caso contrário o SQLite reverte a transação inteira
       this.db.run('COMMIT');
     } catch (erro: unknown) {
       try {
