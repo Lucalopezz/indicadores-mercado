@@ -5,12 +5,19 @@ import type { Cotacao, IndicadorMetadata } from './types.js';
 
 export const DATA_INICIAL_PADRAO = '2019-01-01';
 
+// Série oficial no BCB SGS da taxa CDI diária (% a.d.); necessária em frequência diária para compor o acumulado
 const CODIGO_SGS_CDI = 12;
+// Série oficial no BCB SGS da variação mensal do IPCA/IBGE (% a.m.), usada para deflacionar retornos (Fisher)
 const CODIGO_SGS_IPCA = 433;
+// O BCB SGS limita consultas de séries diárias a 10 anos por requisição; fatias de 5 anos dão margem segura
 const TAMANHO_FATIA_ANOS_BCB = 5;
+// Intervalo educado entre fatias sequenciais para evitar rate limit (HTTP 429) na API pública do BCB
 const PAUSA_ENTRE_FATIAS_BCB_MS = 300;
+// 20s absorvem lentidões pontuais do BCB/Yahoo sem deixar o pipeline travado indefinidamente
 const TIMEOUT_HTTP_MS = 20_000;
+// Até 3 tentativas recuperam falhas transitórias (rede, 429, 5xx) sem atrasar demais quedas reais
 const MAX_TENTATIVAS_HTTP = 3;
+// Base do backoff linear (1s, 2s, ...) entre retentativas para dar fôlego à API remota antes de insistir
 const ATRASO_BASE_RETRY_MS = 1_000;
 
 const HEADERS_HTTP: Readonly<Record<string, string>> = {
