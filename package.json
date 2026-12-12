@@ -1,0 +1,22 @@
+{
+  "name": "projeto-multiplica-indicadores",
+  "version": "1.0.0",
+  "description": "Pipeline de coleta, armazenamento e análise comparativa de indicadores do mercado financeiro brasileiro (CDI, IPCA, IMA-B e Ibovespa).",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "pipeline": "tsx src/index.ts",
+    "coleta:api": "tsx src/coleta_api.ts",
+    "coleta:scraping": "tsx src/coleta_scraping.ts",
+    "analise": "tsx src/analise.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
