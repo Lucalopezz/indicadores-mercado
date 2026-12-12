@@ -12,11 +12,16 @@
     "coleta:api": "tsx src/coleta_api.ts",
     "coleta:scraping": "tsx src/coleta_scraping.ts",
     "analise": "tsx src/analise.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/sql.js": "^1.16.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "sql.js": "^1.17.0"
   }
 }
