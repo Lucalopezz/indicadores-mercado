@@ -31,7 +31,7 @@ Cada indicador chega no banco em um formato e frequência diferente:
 
 ### Como alinhar todas as séries na mesma base? (Decisão metodológica crucial!)
 
-Existem **duas abordagens clássicas** — precisamos escolher uma, implementá-la de forma consistente e saber defendê-la na entrevista:
+Existem **duas abordagens clássicas** — precisamos escolher uma, implementá-la de forma consistente e documentá-la claramente:
 
 #### Abordagem recomendada (híbrida e muito limpa):
 1. **Para retorno nominal, volatilidade anualizada e drawdown máximo -> Base Diária**:
@@ -61,7 +61,7 @@ Existem **duas abordagens clássicas** — precisamos escolher uma, implementá-
 ### 3.2 Retorno real (Equação de Fisher)
 Nunca é `retorno_nominal - inflacao`! A fórmula correta é multiplicativa:
 $$R_{\text{real}} = \frac{1 + R_{\text{nominal}}}{1 + \text{IPCA}} - 1$$
-*Exemplo intuitivo para a entrevista*: se um ativo rendeu +10% e a inflação foi +10%, seu ganho real é `1.10 / 1.10 - 1 = 0%`. Mas se rendeu +100% e a inflação foi +50%, a subtração errada daria +50%, enquanto o ganho real verdadeiro de poder de compra é `2.00 / 1.50 - 1 = +33,33%`.
+*Exemplo prático*: se um ativo rendeu +10% e a inflação foi +10%, seu ganho real é `1.10 / 1.10 - 1 = 0%`. Mas se rendeu +100% e a inflação foi +50%, a subtração errada daria +50%, enquanto o ganho real verdadeiro de poder de compra é `2.00 / 1.50 - 1 = +33,33%`.
 
 ### 3.3 Retorno por ano-calendário
 Para cada ano `Y` (2019, 2020, ..., 2026):
@@ -136,11 +136,11 @@ Como funciona na prática:
 
 ---
 
-## 6. Possíveis perguntas na entrevista sobre esta etapa
+## 6. Dúvidas frequentes sobre esta etapa
 
 - *"Por que você multiplicou a volatilidade diária por `sqrt(252)`?"*
   - Porque o mercado brasileiro adota a convenção de 252 dias úteis por ano, e assumindo retornos aproximadamente independentes, a variância cresce linearmente com o tempo (`252 * var`), logo o desvio padrão cresce com a raiz quadrada do tempo (`sqrt(252)`).
 - *"Por que no gráfico real você usou base mensal em vez de diária?"*
   - Porque o IPCA é divulgado apenas mensalmente; usar fechamento mensal evita inventar uma inflação diária artificial e mantém a comparação fiel à divulgação oficial do IBGE.
-- *"Se eu te pedir agora ao vivo para mudar a data inicial da análise de 2019 para 2021, onde você mexeria?"*
+- *"Como mudar a data inicial da análise de 2019 para 2021?"*
   - Como guardamos os dados crus no SQLite e a data inicial é um parâmetro na camada de análise (`src/analise.ts`), basta alterar o filtro `dataInicio` e rodar `npm run analise`!

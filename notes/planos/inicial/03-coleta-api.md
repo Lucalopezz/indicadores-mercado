@@ -40,7 +40,7 @@ https://api.bcb.gov.br/dados/serie/bcdata.sgs.{CODIGO}/dados?formato=json&dataIn
 ]
 ```
 
-### Pegadinhas importantes da API do BCB (pontos que mostram maturidade técnica!)
+### Pontos de atenção da API do BCB
 1. **Limite de janela de 10 anos para séries diárias**: recentemente o BCB passou a limitar requisições de séries diárias a janelas de no máximo **10 anos** por chamada (e exige `dataInicial` e `dataFinal`).
    - **Solução**: quebrar a consulta em fatias (ex.: de 5 em 5 anos) ou respeitar sempre `dataInicial` e `dataFinal` explícitos. De 2019 a 2026 dá ~7-8 anos, então cabe em uma chamada, mas fatiar em blocos de 5 anos deixa o código à prova de futuro (e permite puxar desde 2015 se quisermos).
 2. **Formato da data**: o BCB usa `DD/MM/YYYY` tanto na query string quanto na resposta. Precisamos converter para `YYYY-MM-DD` antes de salvar no SQLite.
@@ -85,7 +85,7 @@ Como funciona de forma simples e limpa:
 
 ---
 
-## 6. Possíveis perguntas na entrevista sobre esta etapa
+## 6. Dúvidas frequentes sobre esta etapa
 
 - *"Por que você usou a série 12 do BCB para o CDI e não a 4389 ou 4391?"*
   - A série 12 é a taxa diária (% a.d.), que permite compor o retorno dia a dia e calcular volatilidade/drawdown diários. A 4389 é anualizada e a 4391 é mensal.

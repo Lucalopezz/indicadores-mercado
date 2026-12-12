@@ -74,7 +74,7 @@ Possíveis contingências caso encontremos barreiras:
 
 ---
 
-## 5. Cuidado clássico com IMA-B (pegadinha de domínio!)
+## 5. Cuidado com as variações do IMA-B
 
 Na tabela da ANBIMA costumam aparecer **três** índices parecidos:
 - **`IMA-B`** (geral — todas as NTN-Bs elegíveis) -> **este é o obrigatório do case!**
@@ -96,7 +96,7 @@ Garantir que o filtro pegue exatamente `'IMA-B'` (`=== 'IMA-B'`), e não `.inclu
 
 ---
 
-## 7. Possíveis perguntas na entrevista sobre esta etapa
+## 7. Dúvidas frequentes sobre esta etapa
 
 - *"Por que você usou `cheerio` / `fetch` em vez de Puppeteer/Playwright?"*
   - Porque a página entrega os dados diretamente via HTTP/HTML/arquivo sem exigir renderização pesada de JavaScript; assim evitamos baixar um Chromium de ~300 MB, o script roda em segundos e funciona facilmente em qualquer máquina.

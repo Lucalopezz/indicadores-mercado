@@ -2,14 +2,14 @@
 
 ## Resumo da nota
 
-Esta nota detalha a configuração inicial do repositório em TypeScript: estrutura de pastas alinhada ao enunciado do case, configuração do `package.json` e `tsconfig.json`, escolha do executor (`tsx`), scripts de comando único (`npm run pipeline`), controle de versão com Git (commits incrementais e `.gitignore`) e boas práticas de portabilidade para que o avaliador consiga clonar e rodar o projeto sem atritos em qualquer sistema operacional.
+Esta nota detalha a configuração inicial do repositório em TypeScript: estrutura de pastas alinhada ao enunciado do case, configuração do `package.json` e `tsconfig.json`, escolha do executor (`tsx`), scripts de comando único (`npm run pipeline`), controle de versão com Git (commits incrementais e `.gitignore`) e boas práticas de portabilidade para que qualquer pessoa consiga clonar e rodar o projeto sem atritos em qualquer sistema operacional.
 
 ---
 
 ## 1. Objetivo deste passo
 
 Montar a fundação do projeto antes de escrever qualquer lógica de coleta ou análise. Uma boa fundação garante:
-- código organizado exatamente como uma pessoa avaliadora espera encontrar;
+- código organizado e fácil de navegar;
 - execução simples com **um único comando** (requisito explícito da seção 04 do PDF);
 - compatibilidade entre Linux, macOS e Windows;
 - histórico de Git limpo desde o primeiro commit.
@@ -46,7 +46,7 @@ Projeto_Multiplica/
 
 ### Por que separar `src/index.ts` dos módulos?
 - Permite rodar o **pipeline completo** com `npm run pipeline`.
-- Permite também rodar **etapas isoladas** durante o desenvolvimento e na entrevista (por exemplo, `npm run coleta:api`, `npm run coleta:scraping`, `npm run analise`), o que é excelente se o entrevistador pedir uma alteração só na análise sem precisar baixar tudo de novo.
+- Permite também rodar **etapas isoladas** durante o desenvolvimento (por exemplo, `npm run coleta:api`, `npm run coleta:scraping`, `npm run analise`), facilitando alterações pontuais na análise sem precisar baixar tudo de novo.
 
 ---
 
@@ -79,7 +79,7 @@ Configurações importantes e o porquê de cada uma:
 
 ## 5. Decisões em aberto para fechar antes de codar
 
-1. **Gerenciador de pacotes**: `npm` (vem com todo Node, zero instalação extra para o avaliador) vs `pnpm` (mais rápido localmente, mas exige `pnpm` instalado na máquina de quem clona). **Recomendação:** `npm`, pela universalidade na máquina do avaliador.
+1. **Gerenciador de pacotes**: `npm` (vem com todo Node, zero instalação extra) vs `pnpm` (mais rápido localmente, mas exige `pnpm` instalado na máquina de quem clona). **Recomendação:** `npm`, pela universalidade em qualquer ambiente.
 2. **Driver de SQLite**: `sql.js` (WebAssembly puro, zero compilação nativa, roda em Node 20/22/24/26 em qualquer SO) vs `node:sqlite` (nativo do Node 22.5+, zero dependência no `package.json`). **Recomendação:** `sql.js` se quisermos garantir compatibilidade com Node 20 LTS.
 3. **Versionar `data/indicadores.db` no Git ou não?**
    - Se o banco for pequeno (alguns centenas de KB), deixar o pipeline recriá-lo do zero no `npm run pipeline` é mais limpo, mas também podemos avaliar se vale manter um snapshot ou só gerar ao rodar. O importante é que `output/*.png` **precisa** estar commitado porque o README exibe as imagens diretamente no GitHub.
@@ -97,9 +97,9 @@ Configurações importantes e o porquê de cada uma:
 
 ---
 
-## 7. Possíveis perguntas na entrevista sobre esta etapa
+## 7. Dúvidas frequentes sobre esta etapa
 
-- *"Por que você escolheu TypeScript em vez de Python para um case de dados?"*
-  - Porque o enunciado prioriza domínio total do código e capacidade de alterá-lo ao vivo; TypeScript é a linguagem em que tenho mais fluência, oferece tipagem estática para evitar erros em cálculos financeiros e o ecossistema Node resolve perfeitamente coleta, SQLite e geração de gráficos locais.
-- *"O que acontece se eu clonar seu repositório no meu Windows/Mac agora?"*
-  - Basta ter Node instalado e rodar `npm install && npm run pipeline`. Não usamos bibliotecas com compilação C++ nativa pesada (como `node-canvas`), usamos `path.join`/`path.resolve` para caminhos portáveis e travamos versões no `package-lock.json`.
+- **Por que TypeScript em vez de Python?**
+  - Maior fluência na linguagem, tipagem estática para evitar erros silenciosos em cálculos financeiros e ecossistema Node completo para coleta, SQLite e geração de gráficos locais.
+- **O que é necessário para rodar o repositório em Windows, macOS ou Linux?**
+  - Basta ter Node instalado e rodar `npm install && npm run pipeline`. Não há bibliotecas com compilação C++ nativa pesada (como `node-canvas`), os caminhos usam `path.join`/`path.resolve` e as versões ficam travadas no `package-lock.json`.

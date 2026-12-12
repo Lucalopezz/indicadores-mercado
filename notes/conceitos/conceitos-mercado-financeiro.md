@@ -1,8 +1,8 @@
-# Conceitos de mercado financeiro para o case e para a entrevista
+# Conceitos de mercado financeiro
 
 ## Resumo da nota
 
-Esta nota reúne todos os conceitos financeiros exigidos na seção 07 do case (CDI, IPCA, IMA-B, Ibovespa, retorno real, marcação a mercado em renda fixa, volatilidade e drawdown) e complementa com conceitos extras muito valorizados em entrevistas de gestoras de recursos (juros compostos com base 252, duration, Índice de Sharpe, correlação/diversificação, ETF vs índice, marcação na curva vs marcação a mercado e o que analisar antes de recomendar um ativo a um gestor).
+Esta nota reúne os principais conceitos financeiros usados no projeto (CDI, IPCA, IMA-B, Ibovespa, retorno real, marcação a mercado em renda fixa, volatilidade e drawdown) e complementa com fundamentos de gestão de recursos (juros compostos com base 252, duration, Índice de Sharpe, correlação/diversificação, ETF vs índice, marcação na curva vs marcação a mercado e critérios de análise antes de recomendar um ativo).
 
 ---
 
@@ -26,7 +26,7 @@ Esta nota reúne todos os conceitos financeiros exigidos na seção 07 do case (
 - **O que faz o IPCA subir ou cair**:
   - **Sobe**: choques de oferta (clima afetando alimentos, alta do petróleo/combustíveis, bandeira tarifária de energia), dólar mais alto (encarece importados e commodities), excesso de demanda ou gastos públicos pressionando preços.
   - **Cai**: juros altos esfriando o consumo, queda de commodities/dólar, safras agrícolas boas, desonerações.
-- **Por que o IPCA NÃO é um investimento?** *(Pergunta explícita da seção 07!)*
+- **Por que o IPCA NÃO é um investimento?**
   - Porque o IPCA é apenas uma **régua de medição de preços** (inflação), não um ativo financeiro que você compra para gerar rendimento. Você não "compra IPCA" — você compra títulos ou ativos **atrelados** ao IPCA (como Tesouro IPCA+ / NTN-B, que compõem o IMA-B) para proteger e aumentar seu poder de compra acima dele.
 - **O que é retorno real (vs retorno nominal)?**
   - **Retorno nominal**: quanto o dinheiro cresceu em reais "brutos" (ex.: R$ 100 virou R$ 115 -> +15%).
@@ -42,7 +42,7 @@ Esta nota reúne todos os conceitos financeiros exigidos na seção 07 do case (
 - **Quem calcula**: **ANBIMA** (Associação Brasileira das Entidades dos Mercados Financeiro e de Capitais), diariamente.
   - Variações existentes: **IMA-B** (geral, todos os vencimentos — o que usamos no case), **IMA-B 5** (vencimentos até 5 anos) e **IMA-B 5+** (vencimentos acima de 5 anos, muito mais sensível a juros).
 - **Como funciona uma NTN-B**: ela paga **IPCA + uma taxa de juros real prefixada** (ex.: IPCA + 6% a.a.) se levada até o vencimento.
-- **Por que um índice de renda fixa (IMA-B) pode ter meses de queda?** *(Pergunta explícita da seção 07 — uma das mais importantes da entrevista!)*
+- **Por que um índice de renda fixa (IMA-B) pode ter meses de queda?**
   - Por causa da **marcação a mercado** (*mark-to-market*)!
   - O IMA-B reflete o preço que os títulos valem **hoje** no mercado secundário, e não o preço "na curva" até o vencimento.
   - O preço de um título de renda fixa tem **relação inversa** com a taxa de juros do mercado:
@@ -87,9 +87,9 @@ Esta nota reúne todos os conceitos financeiros exigidos na seção 07 do case (
 
 ---
 
-## 3. Conceitos extras muito valorizados em uma gestora
+## 3. Conceitos complementares
 
-Estes não são todos obrigatórios, mas saber explicar quando surgirem na conversa mostra interesse real pela área:
+Conceitos úteis para aprofundar a interpretação dos resultados e a comparação entre classes de ativos:
 
 ### 3.1 Retorno ajustado ao risco (Índice de Sharpe)
 - Mede **quanto de retorno excedente sobre a taxa livre de risco (CDI)** um ativo entregou **por unidade de volatilidade**:
@@ -120,7 +120,7 @@ Estes não são todos obrigatórios, mas saber explicar quando surgirem na conve
 
 ## 4. O que um gestor olha além do retorno antes de recomendar um ativo
 
-Se perguntarem na entrevista *"Qual você recomendaria para um cliente?"*, a resposta madura é **"depende do perfil e do objetivo — retorno histórico isolado nunca basta"**, citando:
+Antes de recomendar qualquer ativo, **retorno histórico isolado nunca basta** — a escolha depende do perfil e do objetivo, considerando:
 1. **Risco (volatilidade e drawdown)**: o investidor aguenta uma queda de 45% (Ibovespa) ou 10–15% (IMA-B) sem resgatar no pânico?
 2. **Horizonte de investimento**: dinheiro para 6 meses não pode ir para Ibovespa nem IMA-B longo; vai para CDI/liquidez. Dinheiro para 10+ anos tolera volatilidade para buscar retorno real maior.
 3. **Liquidez**: em quantos dias o dinheiro volta para a conta (`D+0`, `D+1`, `D+2`, `D+30`)?

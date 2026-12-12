@@ -17,7 +17,7 @@ Esta nota detalha a camada de persistência (`src/armazenamento.ts`) exigida na 
 
 ## 2. Modelagem do banco de dados
 
-Uma modelagem limpa, normalizada e muito fácil de explicar na entrevista usa **duas tabelas**:
+Uma modelagem limpa, normalizada e fácil de manter usa **duas tabelas**:
 
 ### Tabela 1: `indicadores` (metadados de cada série)
 Guarda informações descritivas sobre cada indicador coletado.
@@ -68,9 +68,9 @@ A proteção acontece em **duas camadas**:
 
 ## 4. Armazenamento dos dados "crus" vs "processados"
 
-Boa prática de engenharia de dados (muito bem vista em entrevistas):
+Boa prática de engenharia de dados:
 - **Salvar o dado na unidade original** (ex.: CDI diário em `% a.d.`, IPCA mensal em `% a.m.`, IMA-B e Ibovespa em número-índice/pontos), sempre com data padronizada em `YYYY-MM-DD` e número já convertido para ponto decimal (`REAL`).
-- **Não** sobrescrever os dados originais com Base 100 dentro da tabela `cotacoes`: o cálculo de Base 100, retorno real, volatilidade e drawdown fica na camada de análise (`src/analise.ts`). Assim, se mudarmos a data inicial da análise (ex.: de 2019 para 2020 numa alteração ao vivo na entrevista!), não precisamos coletar nada de novo.
+- **Não** sobrescrever os dados originais com Base 100 dentro da tabela `cotacoes`: o cálculo de Base 100, retorno real, volatilidade e drawdown fica na camada de análise (`src/analise.ts`). Assim, se mudarmos a data inicial da análise (ex.: de 2019 para 2020), não precisamos coletar nada de novo.
 
 ---
 
@@ -94,7 +94,7 @@ Boa prática de engenharia de dados (muito bem vista em entrevistas):
 
 ---
 
-## 7. Possíveis perguntas na entrevista sobre esta etapa
+## 7. Dúvidas frequentes sobre esta etapa
 
 - *"Por que você salvou a data como `TEXT` no formato `YYYY-MM-DD`?"*
   - O SQLite não tem tipo `DATE` nativo; o formato ISO `YYYY-MM-DD` permite ordenação cronológica correta (`ORDER BY data`), comparações diretas (`data >= '2019-01-01'`) e evita ambiguidade entre `DD/MM/YYYY` e `MM/DD/YYYY`.

@@ -20,7 +20,7 @@ Esta nota serve como registro vivo durante o desenvolvimento do case para alimen
 
 - **Prompt de planejamento e estudo antes do código**:
   > *"Quero que antes do passo 1 você crie em `notes/planos/inicial` um arquivo para cada etapa destrinchando ao máximo com resumo no topo, uma pasta `notes/conceitos` com os conceitos financeiros e `notes/aprender` explicando todas as bibliotecas, por que usamos cada uma e questões de portabilidade/clone."*
-  - **Por que funcionou bem**: em vez de pedir "faz o projeto todo", estruturou o entendimento primeiro — alinhado com o peso de 70% da entrevista sobre domínio do código e dos conceitos.
+  - **Por que funcionou bem**: em vez de pedir "faz o projeto todo", estruturou o entendimento primeiro — garantindo domínio real do código e dos conceitos antes da implementação.
 - *(Adicionar outros prompts bons que surgirem na coleta, scraping ou análise)*
 
 ---
@@ -39,9 +39,9 @@ Esta nota serve como registro vivo durante o desenvolvimento do case para alimen
 
 ## 4. O que preferi fazer sem IA (e por quê)
 
-> **Dica:** exemplos legítimos e muito bem vistos na entrevista:
+> **Exemplos de atividades feitas manualmente:**
 - Conferência manual dos valores coletados (CDI, IPCA, IMA-B e Ibovespa) diretamente nos sites oficiais (Banco Central, IBGE, ANBIMA, B3) para validar que não houve erro de parse ou fórmula.
-- Revisão e redação final das conclusões para o gestor com as próprias palavras, garantindo que eu consiga defender cada frase na entrevista.
+- Revisão e redação final das conclusões para o gestor com as próprias palavras, garantindo clareza e autoria na análise.
 - Verificação manual do `robots.txt` e inspeção visual dos gráficos PNG gerados.
 - *(Adicionar o que você realmente fizer sem IA durante o projeto)*
 
@@ -58,7 +58,7 @@ Esta nota serve como registro vivo durante o desenvolvimento do case para alimen
 
 | Data | Decisão | Alternativas consideradas | Motivo |
 | :--- | :--- | :--- | :--- |
-| 2026-12-11 | Usar TypeScript + Node.js | Python | Maior domínio pessoal para explicar e alterar ao vivo na entrevista (70% da nota) |
+| 2026-12-11 | Usar TypeScript + Node.js | Python | Maior domínio pessoal da linguagem e facilidade de manutenção |
 | 2026-12-11 | Gráficos com ECharts (SSR SVG) + `sharp` | `chartjs-node-canvas`, QuickChart | 100% local/offline e evita compilação nativa de Cairo/Pango (`node-canvas`) |
 | 2026-12-11 | Manter `notes/` fora do Git (`.gitignore`) | Commitar PDF/anotações | O PDF é material do processo seletivo da empresa e `notes/` é caderno pessoal de estudo |
 | *(próximas)* | Banco SQLite (`sql.js` vs `node:sqlite`) | `better-sqlite3` | *(definir no passo 1)* |

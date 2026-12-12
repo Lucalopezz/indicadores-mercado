@@ -2,7 +2,7 @@
 
 ## Resumo da nota
 
-Esta nota registra sugestões práticas de engenharia de software e boas práticas que surgiram durante a colaboração com a IA neste projeto — incluindo escolha de bibliotecas portáveis/de fácil execução (sem dependências nativas pesadas), critério profissional para comentários no código e detalhes práticos de TypeScript/Node.js. Serve tanto como referência de estudo quanto como insumo para a conversa sobre aprendizado na entrevista (seção 08 do PDF).
+Esta nota registra sugestões práticas de engenharia de software e boas práticas que surgiram durante a colaboração com a IA neste projeto — incluindo escolha de bibliotecas portáveis/de fácil execução (sem dependências nativas pesadas), critério profissional para comentários no código e detalhes práticos de TypeScript/Node.js. Serve como referência de estudo e registro técnico.
 
 ---
 
@@ -15,7 +15,7 @@ Ao desenvolver em Node.js/TypeScript para outra pessoa clonar e rodar em qualque
   - `echarts` em modo SSR gera SVG puramente em JavaScript (sem navegador), e `sharp` converte SVG para PNG usando binários pré-compilados por plataforma — 100% local e muito mais portável.
 - **SQLite: `sql.js` em vez de `better-sqlite3` (ou `node:sqlite`)**
   - `better-sqlite3` é um addon nativo em C++ que pode exigir `node-gyp`, compilador C++ e Python em versões novas do Node (como Node 26).
-  - `node:sqlite` é nativo, mas só existe a partir do Node 22.5+ (quebraria se o avaliador usar Node 20 LTS).
+  - `node:sqlite` é nativo, mas só existe a partir do Node 22.5+ (quebraria em ambientes com Node 20 LTS).
   - `sql.js` roda SQLite em WebAssembly puro: zero compilação nativa, gera arquivos `.db` padrão SQLite e funciona em qualquer versão do Node e qualquer SO.
 - **Scraping: `fetch` nativo + `cheerio` em vez de Playwright/Puppeteer (Chromium)**
   - Ferramentas de navegador headless baixam ~300 MB de Chromium e exigem bibliotecas gráficas do SO.

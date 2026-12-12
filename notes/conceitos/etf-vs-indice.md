@@ -2,7 +2,7 @@
 
 ## Resumo da nota
 
-Esta nota explica a diferença prática e conceitual entre um **índice de mercado** (como Ibovespa e IMA-B) e um **ETF** (*Exchange Traded Fund*, como `BOVA11` e `IMAB11`), cobrindo o item 5 dos extras da seção 05 do case. Detalha por que o retorno de um ETF quase nunca é 100% idêntico ao do índice que ele acompanha (taxa de administração, *tracking error*, custos operacionais, tributação e liquidez), por que no nosso pipeline usamos diretamente os índices oficiais e como responder a esse tema na entrevista.
+Esta nota explica a diferença prática e conceitual entre um **índice de mercado** (como Ibovespa e IMA-B) e um **ETF** (*Exchange Traded Fund*, como `BOVA11` e `IMAB11`), cobrindo o item 5 dos extras da seção 05 do case. Detalha por que o retorno de um ETF quase nunca é 100% idêntico ao do índice que ele acompanha (taxa de administração, *tracking error*, custos operacionais, tributação e liquidez) e por que no nosso pipeline usamos diretamente os índices oficiais.
 
 ---
 
@@ -50,7 +50,7 @@ Mesmo quando o ETF faz um excelente trabalho, o retorno dele quase sempre fica u
    - Em ETFs de ações no Brasil (ex.: `BOVA11`), há **15% de IR sobre o ganho de capital na venda** (sem a isenção de R$ 20 mil/mês que existe para venda de ações individuais).
    - Em ETFs de renda fixa (ex.: `IMAB11`), a alíquota de IR depende do prazo médio da carteira (*Prazo Médio de Repactuação*) — para o `IMAB11` (carteira longa), a alíquota é **15% na fonte**, sem come-cotas, o que inclusive pode ser tributariamente vantajoso frente a fundos tradicionais de renda fixa.
 
-> **Curiosidade que impressiona em entrevista:** alguns ETFs de ações conseguem compensar parte da taxa de administração fazendo **aluguel de ações** (*securities lending*) dos papéis da carteira para outros participantes do mercado, reduzindo a diferença em relação ao índice!
+> **Curiosidade:** alguns ETFs de ações conseguem compensar parte da taxa de administração fazendo **aluguel de ações** (*securities lending*) dos papéis da carteira para outros participantes do mercado, reduzindo a diferença em relação ao índice.
 
 ---
 
@@ -64,6 +64,6 @@ Mesmo quando o ETF faz um excelente trabalho, o retorno dele quase sempre fica u
 
 ---
 
-## 5. Resumo pronto para responder em 30 segundos na entrevista
+## 5. Resumo rápido
 
-> *"O índice é uma carteira teórica que serve de termômetro — não dá para comprar diretamente e não tem taxa nem custos operacionais. O ETF é um fundo real negociado em bolsa que compra os ativos para replicar aquele índice. Na prática, o ETF tende a render ligeiramente diferente do índice por causa da taxa de administração, custos de rebalanceamento, tracking error, spread de liquidez e tributação. No meu case eu usei diretamente os índices oficiais (Ibovespa e IMA-B) para ter o histórico completo desde janeiro de 2019 e comparar as classes de ativos de forma pura."*
+O índice é uma carteira teórica que serve de termômetro — não dá para comprar diretamente e não tem taxa nem custos operacionais. O ETF é um fundo real negociado em bolsa que compra os ativos para replicar aquele índice. Na prática, o ETF tende a render ligeiramente diferente do índice por causa da taxa de administração, custos de rebalanceamento, *tracking error*, *spread* de liquidez e tributação. Neste projeto, usamos diretamente os índices oficiais (Ibovespa e IMA-B) para ter o histórico completo desde janeiro de 2019 e comparar as classes de ativos de forma pura.

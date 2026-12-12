@@ -1,8 +1,8 @@
-# Plano 06: README, conclusões, seção de IA e preparo para a entrevista
+# Plano 06: README, conclusões, seção de IA e revisão final
 
 ## Resumo da nota
 
-Esta nota detalha a finalização e a entrega do case (seções 3.5, 3.6, 04, 06, 07 e 08 do PDF): estrutura completa do `README.md`, como escrever as **conclusões para um gestor** (até 1 página), como documentar o **uso de IA** de forma honesta e bem avaliada (incluindo erros cometidos pela IA e o que foi feito sem IA), checklist final de entrega no GitHub e roteiro de preparo para a entrevista de 45 minutos (que vale **70% da nota**).
+Esta nota detalha a finalização e a entrega do projeto (seções 3.5, 3.6, 04, 06, 07 e 08 do PDF): estrutura completa do `README.md`, como escrever as **conclusões para um gestor** (até 1 página), como documentar o **uso de IA** de forma transparente (incluindo erros cometidos pela IA e o que foi feito sem IA), checklist final de entrega no GitHub e pontos de revisão/extensão do projeto.
 
 ---
 
@@ -65,7 +65,7 @@ O enunciado pede: *"Até uma página, escrita para um gestor: qual indicador ren
 O PDF pede **5 itens específicos** — vamos ir anotando durante o desenvolvimento para não esquecer nada!
 1. **Quais ferramentas você usou e para quê** (ex.: chat da web para pesquisa inicial de bibliotecas; Antigravity/agente no terminal para planejar arquitetura, estudar conceitos e desenvolver o código passo a passo).
 2. **Um exemplo de prompt que funcionou bem** (ex.: pedir para destrinchar o plano, explicar cada biblioteca e validar portabilidade antes de codar).
-3. **Pelo menos um erro que a IA cometeu, como você percebeu e como corrigiu** -> *Fique atento durante o projeto!* Quando a IA errar um endpoint, uma fórmula, um seletor da ANBIMA ou um conceito, anote na hora! Isso conta muitos pontos porque prova senso crítico.
+3. **Pelo menos um erro que a IA cometeu, como você percebeu e como corrigiu** -> *Fique atento durante o projeto!* Quando a IA errar um endpoint, uma fórmula, um seletor da ANBIMA ou um conceito, anote na hora para registrar o processo de validação.
 4. **O que você preferiu fazer sem IA, e por quê** (ex.: conferir manualmente os números contra os sites oficiais do BCB/ANBIMA/IBGE, redigir/revisar as conclusões com suas próprias palavras, validar o comportamento do código rodando localmente).
 5. **Links das principais conversas** (se a ferramenta permitir — por exemplo, links do chat da web que você usou para estudar conceitos).
 
@@ -82,16 +82,15 @@ O PDF pede **5 itens específicos** — vamos ir anotando durante o desenvolvime
 
 ---
 
-## 5. Preparo para a entrevista (45 min — 70% da avaliação!)
+## 5. Revisão final e possíveis extensões
 
-O PDF (seção 08) já conta exatamente o roteiro das 5 partes da entrevista:
-1. **Apresentação do projeto rodando (até 5 min)**: ter o terminal aberto, mostrar o `npm run pipeline` rodando (ou os comandos separados) e os gráficos/tabelas gerados.
-2. **Explicação do código e das decisões**: saber abrir qualquer arquivo em `src/` e explicar cada função e por que ela está ali.
-3. **Perguntas sobre os indicadores e resultados**: dominar 100% da nota `notes/conceitos/conceitos-mercado-financeiro.md`.
-4. **Conversa sobre aprendizado e uso de IA**: contar com naturalidade o que aprendeu, o que conferiu em fontes oficiais e qual erro da IA pegou.
-5. **Pequena alteração no código ao vivo** (com IA liberada!): exemplos típicos do que podem pedir:
+Pontos importantes para validar o domínio do projeto e facilitar evoluções futuras:
+1. **Execução ponta a ponta**: confirmar `npm run pipeline` e os comandos isolados (`coleta:api`, `coleta:scraping`, `analise`) funcionando sem erro e gerando gráficos/tabelas atualizados.
+2. **Clareza do código e das decisões**: manter cada arquivo em `src/` enxuto, modular e bem tipado.
+3. **Domínio dos indicadores e resultados**: revisar os conceitos em `notes/conceitos/conceitos-mercado-financeiro.md` junto com os números gerados.
+4. **Registro de aprendizado e uso de IA**: manter documentado o que foi validado em fontes oficiais e eventuais correções feitas ao longo do desenvolvimento.
+5. **Exemplos de extensões fáceis de implementar** graças à separação entre coleta, armazenamento e análise:
    - mudar a data inicial de 2019 para 2021;
    - adicionar o benchmark `CDI + 2% a.a.` ou o dólar (PTAX série 1);
-   - calcular uma métrica extra (ex.: Índice de Sharpe ou retorno médio mensal);
-   - alterar o visual do gráfico ou filtrar um ano específico na tabela.
-   - **Dica**: manter o código limpo, modular e bem tipado torna essa alteração ao vivo super tranquila!
+   - calcular métricas extras (ex.: Índice de Sharpe ou retorno médio mensal);
+   - ajustar o visual dos gráficos ou filtrar um ano específico na tabela.
