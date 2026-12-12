@@ -31,8 +31,7 @@ Esta nota reúne os principais conceitos financeiros usados no projeto (CDI, IPC
 - **O que é retorno real (vs retorno nominal)?**
   - **Retorno nominal**: quanto o dinheiro cresceu em reais "brutos" (ex.: R$ 100 virou R$ 115 -> +15%).
   - **Retorno real**: quanto o seu **poder de compra** realmente cresceu **descontando a inflação**.
-  - **Fórmula correta (Equação de Fisher)**:
-    $$R_{\text{real}} = \frac{1 + R_{\text{nominal}}}{1 + \text{IPCA}} - 1$$
+  - **Fórmula correta (Equação de Fisher)**: `R_real = (1 + R_nominal) / (1 + IPCA) - 1`
   - *Por que não basta subtrair?* Porque a inflação incide tanto sobre o capital inicial quanto sobre o rendimento. Para números pequenos, `nominal - inflacao` aproxima bem; mas em acumulados de vários anos (ex.: +100% nominal e +50% de IPCA), a subtração daria +50%, quando o ganho real verdadeiro é `2,00 / 1,50 - 1 = +33,33%`.
 
 ---
@@ -72,7 +71,7 @@ Esta nota reúne os principais conceitos financeiros usados no projeto (CDI, IPC
 - **Para que serve**: permite comparar visualmente ativos com escalas completamente diferentes (Ibovespa em ~90.000 pontos, IMA-B em ~6.000 pontos, CDI em % diário). Se uma linha termina em `210`, significa que R$ 100 investidos no início viraram R$ 210 (+110% de retorno acumulado).
 
 ### 2.2 Volatilidade anualizada
-- **O que é**: o **desvio padrão** dos retornos de um ativo, trazido para a base de 1 ano (multiplicando o desvio padrão diário por $\sqrt{252}$).
+- **O que é**: o **desvio padrão** dos retornos de um ativo, trazido para a base de 1 ano (multiplicando o desvio padrão diário por `√252`).
 - **O que mede**: o quão "nervoso" ou disperso é o caminho do ativo em torno da sua média.
   - Volatilidade baixa (~0%–1% a.a., como o CDI): caminho suave, previsível.
   - Volatilidade moderada (~6%–10% a.a., como o IMA-B): oscilações relevantes conforme juros futuros.
@@ -93,7 +92,7 @@ Conceitos úteis para aprofundar a interpretação dos resultados e a comparaç�
 
 ### 3.1 Retorno ajustado ao risco (Índice de Sharpe)
 - Mede **quanto de retorno excedente sobre a taxa livre de risco (CDI)** um ativo entregou **por unidade de volatilidade**:
-  $$\text{Sharpe} = \frac{R_{\text{ativo}} - R_{\text{CDI}}}{\sigma_{\text{ativo}}}$$
+  `Sharpe = (R_ativo - R_CDI) / σ_ativo`
 - Um ativo que rendeu 2% a mais que o CDI, mas com 25% de volatilidade, teve uma relação risco-retorno muito pior do que um ativo que rendeu 2% a mais com 5% de volatilidade.
 
 ### 3.2 Duration (em renda fixa)

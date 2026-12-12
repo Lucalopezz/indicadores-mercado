@@ -43,7 +43,7 @@ Existem **duas abordagens clássicas** — precisamos escolher uma, implementá-
    - O IPCA só existe em frequência **mensal** (um número por mês fechado).
    - Para descontar o IPCA sem inventar inflação diária artificial (ou explicar se interpolar), pegamos o **último dia útil de cada mês** de CDI, IMA-B e Ibovespa — até o último mês em que o IPCA já foi divulgado!
    - Em cada mês `m`, calculamos o fator acumulado do ativo e o fator acumulado do IPCA desde o início:
-     $$\text{Base 100 Real}(m) = 100 \times \frac{\text{Fator Nominal}(m)}{\text{Fator IPCA}(m)}$$
+     `Base 100 Real(m) = 100 × (Fator Nominal(m) / Fator IPCA(m))`
    - **Alternativa (IPCA pro-rata diário)**: distribuir o IPCA do mês igualmente pelos dias úteis do mês `(1 + ipca_m)^(1 / n_dias_uteis) - 1`. Funciona, mas cria uma "inflação diária sintética". A abordagem **mensal** para o gráfico real é a mais honesta metodologicamente e a mais fácil de defender para um gestor!
 
 ---
@@ -52,31 +52,35 @@ Existem **duas abordagens clássicas** — precisamos escolher uma, implementá-
 
 ### 3.1 Retorno acumulado (Base 100)
 - Para séries em **nível/pontos** (IMA-B, Ibovespa):
-  $$I_t = 100 \times \frac{P_t}{P_0}$$
+  `I(t) = 100 × (P(t) / P(0))`
 - Para séries em **taxa percentual** (CDI):
-  $$I_0 = 100, \quad I_t = I_{t-1} \times \left(1 + \frac{r_t}{100}\right)$$
+  `I(0) = 100` e `I(t) = I(t-1) × (1 + r(t) / 100)`
 - Retorno percentual total no período:
-  $$R_{\text{total}} = \left(\frac{I_{\text{final}}}{100} - 1\right) \times 100\%$$
+  `R_total = (I_final / 100 - 1) × 100%`
 
 ### 3.2 Retorno real (Equação de Fisher)
 Nunca é `retorno_nominal - inflacao`! A fórmula correta é multiplicativa:
-$$R_{\text{real}} = \frac{1 + R_{\text{nominal}}}{1 + \text{IPCA}} - 1$$
+
+```text
+R_real = (1 + R_nominal) / (1 + IPCA) - 1
+```
+
 *Exemplo prático*: se um ativo rendeu +10% e a inflação foi +10%, seu ganho real é `1.10 / 1.10 - 1 = 0%`. Mas se rendeu +100% e a inflação foi +50%, a subtração errada daria +50%, enquanto o ganho real verdadeiro de poder de compra é `2.00 / 1.50 - 1 = +33,33%`.
 
 ### 3.3 Retorno por ano-calendário
 Para cada ano `Y` (2019, 2020, ..., 2026):
 - Para 2019 (primeiro ano): compara o último dia útil de 2019 com o primeiro dia útil de 2019 (`base = 100`).
 - Para os anos seguintes (`Y >= 2020`): compara o **último dia útil do ano `Y`** com o **último dia útil do ano `Y - 1`**!
-  $$R_Y = \frac{I_{\text{fim de } Y}}{I_{\text{fim de } Y-1}} - 1$$
+  `R(Y) = (I_fim(Y) / I_fim(Y-1)) - 1`
   *(Cuidado clássico! Usar o primeiro dia de `Y` em vez do último dia de `Y-1` perde o retorno do primeiro pregão do ano!)*
 
 ### 3.4 Volatilidade anualizada
-1. Calcula os retornos diários simples: $r_t = \frac{I_t}{I_{t-1}} - 1$.
-2. Calcula a média $\bar{r}$ dos retornos diários.
-3. Calcula o **desvio padrão amostral** ($N - 1$ no denominador):
-   $$\sigma_{\text{diária}} = \sqrt{\frac{1}{N - 1} \sum_{t=1}^{N} (r_t - \bar{r})^2}$$
-4. Anualiza multiplicando por $\sqrt{252}$ (convenção do mercado brasileiro: **252 dias úteis por ano**):
-   $$\sigma_{\text{anual}} = \sigma_{\text{diária}} \times \sqrt{252}$$
+1. Calcula os retornos diários simples: `r(t) = (I(t) / I(t-1)) - 1`.
+2. Calcula a média `r_média` dos retornos diários.
+3. Calcula o **desvio padrão amostral** (`N - 1` no denominador):
+   `σ_diária = √( (1 / (N - 1)) × Σ (r(t) - r_média)² )`
+4. Anualiza multiplicando por `√252` (convenção do mercado brasileiro: **252 dias úteis por ano**):
+   `σ_anual = σ_diária × √252`
 
 ### 3.5 Drawdown máximo (maior queda)
 Percorre a série dia a dia mantendo o **maior pico visto até o momento** (`pico`):
@@ -94,8 +98,10 @@ for (const ponto of serie) {
 ### 3.6 Extra opcional fácil de incluir: Benchmark "CDI + 2% a.a."
 Na seção 05 do PDF há o extra *"Um benchmark 'CDI + 2% ao ano' no comparativo"*.
 É super fácil e didático de calcular na base diária (252 dias úteis):
-$$\text{taxa\_spread\_diaria} = (1 + 0{,}02)^{1/252} - 1$$
-$$\text{fator\_dia} = \left(1 + \frac{\text{CDI}_t}{100}\right) \times (1 + \text{taxa\_spread\_diaria})$$
+```text
+taxa_spread_diaria = (1 + 0,02)^(1/252) - 1
+fator_dia = (1 + CDI(t) / 100) × (1 + taxa_spread_diaria)
+```
 
 ---
 
