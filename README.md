@@ -44,7 +44,8 @@ indicadores-mercado/
 │   ├── analise.ts            # Alinhamento, métricas financeiras e geração de gráficos PNG
 │   ├── dashboard.ts          # Montagem e persistência do dashboard HTML interativo
 │   ├── dashboard/            # Assets do dashboard (template.html, styles.css, calculos.js, app.js)
-│   └── types.ts              # Contratos TypeScript compartilhados
+│   ├── types.ts              # Contratos TypeScript compartilhados
+│   └── utils.ts              # Utilitários compartilhados (datas UTC/ISO, erros, retries e type guards)
 ├── tests/                    # Testes unitários (armazenamento, parsers e fórmulas financeiras)
 ├── specs/                    # Especificações de implementação por etapa
 ├── data/
@@ -221,6 +222,7 @@ Pedir o mapeamento completo das decisões e conceitos **antes** de gerar código
 
 1. **Sobreposição e legibilidade nos gráficos PNG (ECharts SSR)**: na primeira renderização de `retorno_real_base100.png` e `retorno_nominal_base100.png`, o código gerado executou sem nenhum erro, mas a configuração de `markLine` colocou o texto `"Poder de compra inicial (100)"` por cima das curvas iniciais de 2019 e rotacionou os rótulos dos eventos (*Mar/2020 COVID-19* e *Mar/2021 Ciclo alta Selic*) a 90° na vertical. O problema só apareceu ao **abrir e inspecionar visualmente os PNGs gerados** e foi corrigido reposicionando o rótulo para `insideEndBottom` (área livre na direita) e fixando `rotate: 0` nos eventos.
 2. **Suposições iniciais sobre o scraping da ANBIMA e tipagem estrita**: no planejamento inicial, a IA assumiu que o IMA-B seria extraído via `cheerio` no formulário `ima-sh.asp` e que a coluna viria sempre como `"IMA-B"` em `.xls` binário. Ao testar as respostas reais da ANBIMA, verificou-se que o formulário limita a consulta a 1 dia por `POST`, que o arquivo `IMAB-HISTORICO.xls` é internamente OOXML (`.xlsx`) e que a ANBIMA alterou a grafia para `"IMA - B"` nos dados recentes — o que exigiu adaptar o parser e o filtro estrito (`ehIndiceImaBExato`). Além disso, nos testes do parser de planilha, a IA tipou a função aceitando apenas `CellValue` sem `null`, erro capturado imediatamente pelo `npm run typecheck` (`TS2345`) e corrigido para `CellValue | null | undefined`.
+3. **Duplicação de utilitários entre módulos (`DRY`)**: ao implementar cada etapa de forma isolada, a IA recriou funções utilitárias idênticas em três arquivos diferentes (`extrairMensagemErro` e `REGEX_DATA_ISO` repetidos em `armazenamento.ts`, `coleta_api.ts` e `coleta_scraping.ts`; `aguardar` e formatação/validação de data ISO em UTC duplicados entre os coletores e o banco). O problema foi identificado na revisão manual linha a linha do código e corrigido extraindo os helpers genéricos para um módulo dedicado (`src/utils.ts`), validado com `npm run typecheck` e os 29 testes unitários.
 
 ### 4. O que preferi fazer sem IA (e por quê)
 
