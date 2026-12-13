@@ -22,7 +22,9 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "echarts": "^6.1.0",
     "read-excel-file": "^9.3.26",
+    "sharp": "^0.35.6",
     "sql.js": "^1.17.0"
   }
 }
