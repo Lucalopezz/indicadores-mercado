@@ -93,12 +93,12 @@ Esta nota detalha a inclusão do **Dólar (PTAX)** — um dos indicadores opcion
 
 ## 4. Critérios de pronto
 
-- [ ] `npm run coleta:api` coleta e persiste `USD` (série `1`) desde janeiro de 2019 até o último dia útil disponível sem duplicar em reexecução.
-- [ ] Auditoria no SQLite confirma `0` duplicatas, `0` nulos, `0` valores `<= 0` e escala coerente em reais (`~3,50–6,50`).
-- [ ] `npm run analise` regenera os 3 PNGs e tabelas com `Dólar (PTAX)` sem sobreposição visual na legenda ou rótulos.
-- [ ] `npm run typecheck` e `npm test` passam sem erros.
+- [x] `npm run coleta:api` coleta e persiste `USD` (PTAX venda via API oficial BCB Olinda, escolhida sobre o espelho SGS série `1` pela maior estabilidade e resposta em chamada única) desde janeiro de 2019 até o último dia útil disponível sem duplicar em reexecução.
+- [x] Auditoria no SQLite confirma `0` duplicatas, `0` nulos, `0` valores `<= 0` e escala coerente em reais (`3,6519` a `6,2086`).
+- [x] `npm run analise` regenera os 3 PNGs, tabelas e dashboard HTML com `Dólar (PTAX)` sem sobreposição visual na legenda ou rótulos.
+- [x] `npm run typecheck` e `npm test` passam sem erros.
 - [ ] Commit limpo sugerido:
-  - `feat: adiciona indicador opcional Dólar PTAX (BCB SGS 1) na coleta e análise`
+  - `feat: adiciona indicador opcional Dólar PTAX (BCB Olinda) na coleta e análise`
 
 ---
 

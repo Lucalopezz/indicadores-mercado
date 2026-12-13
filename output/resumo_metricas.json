@@ -10,6 +10,7 @@
     "mesesIpca": 95
   },
   "forwardFillIbovDias": 18,
+  "forwardFillUsdDias": 0,
   "ipcaAcumuladoPeriodoReal": 0.5163499386033188,
   "metricas": [
     {
@@ -47,6 +48,15 @@
       "drawdownMaximo": -0.46815808848136,
       "dataPicoDrawdown": "2020-01-23",
       "dataValeDrawdown": "2020-03-23"
+    },
+    {
+      "indicador": "Dólar (PTAX)",
+      "retornoAcumuladoNominal": 0.4857883145485167,
+      "retornoAcumuladoReal": -0.051646339398146335,
+      "volatilidadeAnualizada": 0.14252820516880021,
+      "drawdownMaximo": -0.22227649397022164,
+      "dataPicoDrawdown": "2020-05-14",
+      "dataValeDrawdown": "2022-04-04"
     }
   ],
   "retornosAnuais": {
@@ -89,6 +99,16 @@
       "2024": -0.10360323434064922,
       "2025": 0.33954922973321255,
       "2026": 0.027562451512800568
+    },
+    "Dólar (PTAX)": {
+      "2019": 0.04435807747117515,
+      "2020": 0.2892797777061056,
+      "2021": 0.0738545615486752,
+      "2022": -0.06501209569035027,
+      "2023": -0.07213906510531465,
+      "2024": 0.27905727800384184,
+      "2025": -0.11141256076094497,
+      "2026": 0.04216341959872061
     },
     "IPCA (inflação)": {
       "2019": 0.04306039984113186,

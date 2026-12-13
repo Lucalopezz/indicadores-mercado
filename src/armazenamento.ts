@@ -26,6 +26,7 @@ const CODIGOS_INDICADOR_VALIDOS: ReadonlySet<string> = new Set<CodigoIndicador>(
   'IPCA',
   'IMA-B',
   'IBOV',
+  'USD',
 ]);
 
 const FREQUENCIAS_VALIDAS: ReadonlySet<string> = new Set<FrequenciaIndicador>([

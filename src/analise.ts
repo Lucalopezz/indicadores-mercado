@@ -21,6 +21,7 @@ const CORES = {
   cdi: '#0072B2',
   imab: '#009E73',
   ibov: '#D55E00',
+  usd: '#7c3aed',
   cdiMais2: '#64748b',
   textoPrincipal: '#0f172a',
   textoSecundario: '#475569',
@@ -43,6 +44,7 @@ export interface ResumoAnalise {
   periodoNominal: { inicio: string; fim: string; diasUteisCalendario: number };
   periodoReal: { inicio: string; fim: string; mesesIpca: number };
   forwardFillIbovDias: number;
+  forwardFillUsdDias: number;
   ipcaAcumuladoPeriodoReal: number;
   metricas: MetricasRiscoRetorno[];
   retornosAnuais: Record<string, Record<string, number | null>>;
@@ -492,7 +494,7 @@ function criarOpcaoGraficoBase100(params: {
           name: 'Base 100',
           label: {
             formatter: 'Poder de compra inicial (100)',
-            position: 'insideEndBottom',
+            position: 'insideEndTop',
             distance: 4,
             color: CORES.textoSecundario,
             fontSize: 11,
@@ -528,20 +530,21 @@ function criarOpcaoGraficoBase100(params: {
       },
     },
     legend: {
-      top: 78,
+      top: 74,
       left: 56,
-      itemWidth: 26,
+      right: 48,
+      itemWidth: 22,
       itemHeight: 10,
-      itemGap: 20,
+      itemGap: 14,
       textStyle: {
-        fontSize: 12.5,
+        fontSize: 12,
         color: CORES.textoPrincipal,
         fontFamily: FONTE_GRAFICO,
       },
       data: rotulosLegenda,
     },
     grid: {
-      top: 132,
+      top: 152,
       left: 72,
       right: 48,
       bottom: 72,
@@ -620,13 +623,16 @@ function criarOpcaoGraficoDrawdown(params: {
   ddCdi: readonly number[];
   ddImab: readonly number[];
   ddIbov: readonly number[];
+  ddUsd: readonly number[];
   maxImab: ResultadoDrawdown;
   maxIbov: ResultadoDrawdown;
+  maxUsd: ResultadoDrawdown;
   notaRodape: string;
 }): EChartsOption {
   const rotuloCdi = 'CDI  (máx.: 0,00%)';
   const rotuloImab = `IMA-B  (máx.: ${formatarPercentual(params.maxImab.drawdownMaximo, false)} em ${formatarMesAnoCurto(params.maxImab.dataVale)})`;
   const rotuloIbov = `Ibovespa  (máx.: ${formatarPercentual(params.maxIbov.drawdownMaximo, false)} em ${formatarMesAnoCurto(params.maxIbov.dataVale)})`;
+  const rotuloUsd = `Dólar (PTAX)  (máx.: ${formatarPercentual(params.maxUsd.drawdownMaximo, false)} em ${formatarMesAnoCurto(params.maxUsd.dataVale)})`;
 
   return {
     title: {
@@ -648,20 +654,21 @@ function criarOpcaoGraficoDrawdown(params: {
       },
     },
     legend: {
-      top: 78,
+      top: 74,
       left: 56,
-      itemWidth: 26,
+      right: 48,
+      itemWidth: 22,
       itemHeight: 10,
-      itemGap: 20,
+      itemGap: 14,
       textStyle: {
-        fontSize: 12.5,
+        fontSize: 12,
         color: CORES.textoPrincipal,
         fontFamily: FONTE_GRAFICO,
       },
-      data: [rotuloCdi, rotuloImab, rotuloIbov],
+      data: [rotuloCdi, rotuloImab, rotuloIbov, rotuloUsd],
     },
     grid: {
-      top: 132,
+      top: 144,
       left: 72,
       right: 48,
       bottom: 72,
@@ -738,6 +745,15 @@ function criarOpcaoGraficoDrawdown(params: {
         itemStyle: { color: CORES.ibov },
         areaStyle: { color: 'rgba(213, 94, 0, 0.14)' },
       },
+      {
+        name: rotuloUsd,
+        type: 'line',
+        data: params.ddUsd.map((v) => Number((v * 100).toFixed(4))),
+        showSymbol: false,
+        lineStyle: { color: CORES.usd, width: 2 },
+        itemStyle: { color: CORES.usd },
+        areaStyle: { color: 'rgba(124, 58, 237, 0.10)' },
+      },
     ],
   };
 }
@@ -756,7 +772,14 @@ function gerarMarkdownTabelas(resumo: ResumoAnalise): string {
     `| :--- | ${separadorAnos} | ---: |`,
   ];
 
-  const ordemAnual = ['CDI', 'CDI + 2% a.a.', 'IMA-B', 'Ibovespa', 'IPCA (inflação)'];
+  const ordemAnual = [
+    'CDI',
+    'CDI + 2% a.a.',
+    'IMA-B',
+    'Ibovespa',
+    'Dólar (PTAX)',
+    'IPCA (inflação)',
+  ];
   for (const nome of ordemAnual) {
     const porAno = resumo.retornosAnuais[nome] ?? {};
     const colunas = resumo.anos
@@ -821,12 +844,14 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
   let ipcaBruto: Cotacao[];
   let imabBruto: Cotacao[];
   let ibovBruto: Cotacao[];
+  let usdBruto: Cotacao[];
 
   try {
     cdiBruto = banco.buscarCotacoes('CDI', dataInicioFiltro);
     ipcaBruto = banco.buscarCotacoes('IPCA', dataInicioFiltro);
     imabBruto = banco.buscarCotacoes('IMA-B', dataInicioFiltro);
     ibovBruto = banco.buscarCotacoes('IBOV', dataInicioFiltro);
+    usdBruto = banco.buscarCotacoes('USD', dataInicioFiltro);
   } finally {
     banco.fechar();
   }
@@ -835,29 +860,33 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     cdiBruto.length === 0 ||
     ipcaBruto.length === 0 ||
     imabBruto.length === 0 ||
-    ibovBruto.length === 0
+    ibovBruto.length === 0 ||
+    usdBruto.length === 0
   ) {
     throw new Error(
       'Banco incompleto para análise. Execute `npm run coleta:api` e `npm run coleta:scraping` antes de rodar `npm run analise`.',
     );
   }
 
-  // Determina a janela comum dos três investíveis diários
+  // Determina a janela comum dos investíveis diários
   const dataInicioComum = [
     cdiBruto[0]?.data ?? '',
     imabBruto[0]?.data ?? '',
     ibovBruto[0]?.data ?? '',
-  ].sort()[2]!;
+    usdBruto[0]?.data ?? '',
+  ].sort()[3]!;
 
   const dataFimComum = [
     cdiBruto[cdiBruto.length - 1]?.data ?? '',
     imabBruto[imabBruto.length - 1]?.data ?? '',
     ibovBruto[ibovBruto.length - 1]?.data ?? '',
+    usdBruto[usdBruto.length - 1]?.data ?? '',
   ].sort()[0]!;
 
   const cdiJanela = cdiBruto.filter((p) => p.data >= dataInicioComum && p.data <= dataFimComum);
   const imabJanela = imabBruto.filter((p) => p.data >= dataInicioComum && p.data <= dataFimComum);
   const ibovJanela = ibovBruto.filter((p) => p.data >= dataInicioComum && p.data <= dataFimComum);
+  const usdJanela = usdBruto.filter((p) => p.data >= dataInicioComum && p.data <= dataFimComum);
 
   // Calcula índices acumulados no calendário oficial de cada ativo (evita perder dias de juros do CDI
   // ou distorcer a volatilidade do Ibovespa com zeros artificiais em feriados locais da B3)
@@ -865,16 +894,19 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
   const cdiMais2Base100 = calcularBase100TaxaPercentual(cdiJanela, SPREAD_BENCHMARK_ANUAL);
   const imabBase100 = calcularBase100Nivel(imabJanela);
   const ibovBase100 = calcularBase100Nivel(ibovJanela);
+  const usdBase100 = calcularBase100Nivel(usdJanela);
 
   const datasCalendario = cdiBase100.map((p) => p.data);
   const imabAlinhado = alinharComForwardFill(datasCalendario, imabBase100);
   const ibovAlinhado = alinharComForwardFill(datasCalendario, ibovBase100);
+  const usdAlinhado = alinharComForwardFill(datasCalendario, usdBase100);
 
   // Curvas reais mensais pela Equação de Fisher (IPCA apenas deflaciona; não entra no gráfico nominal)
   const cdiRealMensal = construirBase100RealMensal(cdiBase100, ipcaBruto);
   const cdiMais2RealMensal = construirBase100RealMensal(cdiMais2Base100, ipcaBruto);
   const imabRealMensal = construirBase100RealMensal(imabAlinhado.alinhada, ipcaBruto);
   const ibovRealMensal = construirBase100RealMensal(ibovAlinhado.alinhada, ipcaBruto);
+  const usdRealMensal = construirBase100RealMensal(usdAlinhado.alinhada, ipcaBruto);
 
   const dataFimReal = cdiRealMensal[cdiRealMensal.length - 1]?.data ?? dataFimComum;
   const mesInicioReal = dataInicioComum.slice(0, 7);
@@ -912,6 +944,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     montarMetrica('CDI + 2% a.a.', cdiMais2Base100, cdiMais2RealMensal),
     montarMetrica('IMA-B', imabBase100, imabRealMensal),
     montarMetrica('Ibovespa', ibovBase100, ibovRealMensal),
+    montarMetrica('Dólar (PTAX)', usdBase100, usdRealMensal),
   ];
 
   // Retornos por ano-calendário
@@ -919,6 +952,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
   const retornosCdiMais2Anual = calcularRetornosAnuaisIndice(cdiMais2Base100);
   const retornosImabAnual = calcularRetornosAnuaisIndice(imabBase100);
   const retornosIbovAnual = calcularRetornosAnuaisIndice(ibovBase100);
+  const retornosUsdAnual = calcularRetornosAnuaisIndice(usdBase100);
   const retornosIpcaAnual = calcularRetornosAnuaisIpca(ipcaBruto, mesInicioReal, mesFimReal);
 
   const anos = Object.keys(retornosCdiAnual).sort();
@@ -942,6 +976,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
       mesesIpca: ipcaMesesPeriodo.length,
     },
     forwardFillIbovDias: ibovAlinhado.diasPreenchidos,
+    forwardFillUsdDias: usdAlinhado.diasPreenchidos,
     ipcaAcumuladoPeriodoReal,
     metricas,
     retornosAnuais: {
@@ -949,6 +984,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
       'CDI + 2% a.a.': mapearAnos(retornosCdiMais2Anual),
       'IMA-B': mapearAnos(retornosImabAnual),
       Ibovespa: mapearAnos(retornosIbovAnual),
+      'Dólar (PTAX)': mapearAnos(retornosUsdAnual),
       'IPCA (inflação)': mapearAnos(retornosIpcaAnual),
     },
     anos,
@@ -984,9 +1020,14 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
           cor: CORES.ibov,
           valores: ibovAlinhado.alinhada.map((p) => Number(p.valor.toFixed(2))),
         },
+        {
+          nome: 'Dólar (PTAX)',
+          cor: CORES.usd,
+          valores: usdAlinhado.alinhada.map((p) => Number(p.valor.toFixed(2))),
+        },
       ],
       mostrarLinhaBase100: false,
-      notaRodape: `Fontes: BCB SGS (CDI série 12), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). Calendário BCB/ANBIMA (${datasCalendario.length} d.u.; ${ibovAlinhado.diasPreenchidos} dias com forward-fill no Ibovespa).`,
+      notaRodape: `Fontes: BCB (SGS CDI 12 e Olinda PTAX), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). Calendário BCB/ANBIMA (${datasCalendario.length} d.u.; ${ibovAlinhado.diasPreenchidos} dias com forward-fill no Ibovespa).`,
     }),
     path.join(pastaOutput, 'retorno_nominal_base100.png'),
   );
@@ -1019,9 +1060,14 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
           cor: CORES.ibov,
           valores: ibovRealMensal.map((p) => Number(p.valor.toFixed(2))),
         },
+        {
+          nome: 'Dólar (PTAX)',
+          cor: CORES.usd,
+          valores: usdRealMensal.map((p) => Number(p.valor.toFixed(2))),
+        },
       ],
       mostrarLinhaBase100: true,
-      notaRodape: `Fontes: BCB SGS (CDI 12 e IPCA 433), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). IPCA acumulado no período: ${formatarPercentual(ipcaAcumuladoPeriodoReal)} (${ipcaMesesPeriodo.length} meses).`,
+      notaRodape: `Fontes: BCB (SGS CDI 12, IPCA 433 e Olinda PTAX), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). IPCA acumulado: ${formatarPercentual(ipcaAcumuladoPeriodoReal)} (${ipcaMesesPeriodo.length} meses).`,
     }),
     path.join(pastaOutput, 'retorno_real_base100.png'),
   );
@@ -1029,8 +1075,10 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
   const ddCdiSerie = calcularSerieDrawdown(cdiBase100);
   const ddImabSerie = calcularSerieDrawdown(imabAlinhado.alinhada);
   const ddIbovSerie = calcularSerieDrawdown(ibovAlinhado.alinhada);
+  const ddUsdSerie = calcularSerieDrawdown(usdAlinhado.alinhada);
   const maxImab = calcularDrawdownMaximo(imabBase100);
   const maxIbov = calcularDrawdownMaximo(ibovBase100);
+  const maxUsd = calcularDrawdownMaximo(usdBase100);
 
   await renderizarGraficoPng(
     criarOpcaoGraficoDrawdown({
@@ -1038,9 +1086,11 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
       ddCdi: ddCdiSerie.map((p) => p.valor),
       ddImab: ddImabSerie.map((p) => p.valor),
       ddIbov: ddIbovSerie.map((p) => p.valor),
+      ddUsd: ddUsdSerie.map((p) => p.valor),
       maxImab,
       maxIbov,
-      notaRodape: `Fontes: BCB SGS (CDI 12), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). Período: ${formatarDataPtBr(dataInicioComum)} a ${formatarDataPtBr(dataFimComum)}.`,
+      maxUsd,
+      notaRodape: `Fontes: BCB (SGS CDI 12 e Olinda PTAX), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). Período: ${formatarDataPtBr(dataInicioComum)} a ${formatarDataPtBr(dataFimComum)}.`,
     }),
     path.join(pastaOutput, 'drawdown_historico.png'),
   );
@@ -1056,6 +1106,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
 
   const datasImabReais = new Set(imabBase100.map((p) => p.data));
   const datasIbovReais = new Set(ibovBase100.map((p) => p.data));
+  const datasUsdReais = new Set(usdBase100.map((p) => p.data));
   const todosDiasReais = datasCalendario.map(() => true);
 
   const caminhoDashboard = salvarDashboard(pastaOutput, {
@@ -1095,6 +1146,14 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
         nominal: ibovAlinhado.alinhada.map((p) => p.valor),
         diaReal: datasCalendario.map((d) => datasIbovReais.has(d)),
         real: ibovRealMensal.map((p) => p.valor),
+      },
+      {
+        nome: 'Dólar (PTAX)',
+        cor: CORES.usd,
+        benchmark: false,
+        nominal: usdAlinhado.alinhada.map((p) => p.valor),
+        diaReal: datasCalendario.map((d) => datasUsdReais.has(d)),
+        real: usdRealMensal.map((p) => p.valor),
       },
     ],
     resumo,

@@ -374,6 +374,87 @@ export async function coletarIbovespaYahoo(
   return parsearRespostaYahooChart(payload, dataInicial, dataFinal);
 }
 
+/**
+ * Converte data ISO (`YYYY-MM-DD`) para o formato `MM-DD-YYYY` exigido pelos parâmetros
+ * `@dataInicial` e `@dataFinalCotacao` da API oficial BCB Olinda PTAX.
+ */
+export function formatarDataParaOlindaPtax(dataIso: string): string {
+  const { ano, mes, dia } = extrairPartesDataIso(dataIso);
+  const mesStr = String(mes).padStart(2, '0');
+  const diaStr = String(dia).padStart(2, '0');
+  const anoStr = String(ano).padStart(4, '0');
+  return `${mesStr}-${diaStr}-${anoStr}`;
+}
+
+/**
+ * Valida e extrai cotações diárias de venda (`cotacaoVenda`) do endpoint OData BCB Olinda PTAX,
+ * filtrando o intervalo inclusivo `[dataInicial, dataFinal]`, deduplicando por data e ordenando.
+ */
+export function parsearRespostaPtaxOlinda(
+  payload: unknown,
+  dataInicial: string,
+  dataFinal: string,
+): Cotacao[] {
+  validarDataIso(dataInicial, 'dataInicial PTAX');
+  validarDataIso(dataFinal, 'dataFinal PTAX');
+
+  if (!isObjetoRegistro(payload) || !Array.isArray(payload['value'])) {
+    throw new Error('Resposta inesperada do BCB Olinda (PTAX): campo "value" ausente ou inválido.');
+  }
+
+  const cotacoes: Cotacao[] = [];
+
+  for (const item of payload['value']) {
+    if (!isObjetoRegistro(item)) {
+      throw new Error('Item inválido na resposta do BCB Olinda (PTAX): esperado objeto.');
+    }
+
+    const dataHora = item['dataHoraCotacao'];
+    const venda = item['cotacaoVenda'];
+
+    if (typeof dataHora !== 'string' || dataHora.length < 10) {
+      throw new Error(`Campo "dataHoraCotacao" inválido no BCB Olinda (PTAX): ${String(dataHora)}.`);
+    }
+    if (typeof venda !== 'number' || !Number.isFinite(venda) || venda <= 0) {
+      continue;
+    }
+
+    const dataIso = dataHora.slice(0, 10);
+    validarDataIso(dataIso, 'dataHoraCotacao PTAX');
+
+    if (dataIso < dataInicial || dataIso > dataFinal) {
+      continue;
+    }
+
+    cotacoes.push({ data: dataIso, valor: venda });
+  }
+
+  return deduplicarEOrdenarCotacoes(cotacoes);
+}
+
+/**
+ * Coleta a taxa diária de venda do Dólar comercial PTAX (`R$/US$`) pela API oficial BCB Olinda
+ * no intervalo inclusivo `[dataInicial, dataFinal]`. Preferida ao SGS série 1 por retornar toda
+ * a série em 1 requisição sem limite de 10 anos e sem HTTP 404 em fins de semana.
+ */
+export async function coletarDolarPtaxOlinda(
+  dataInicial: string,
+  dataFinal: string,
+): Promise<Cotacao[]> {
+  const inicioOlinda = formatarDataParaOlindaPtax(dataInicial);
+  const fimOlinda = formatarDataParaOlindaPtax(dataFinal);
+
+  const url =
+    `https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/` +
+    `CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)` +
+    `?@dataInicial='${inicioOlinda}'&@dataFinalCotacao='${fimOlinda}'` +
+    `&$format=json&$select=cotacaoVenda,dataHoraCotacao`;
+  const contexto = `BCB Olinda PTAX (${dataInicial} a ${dataFinal})`;
+
+  const payload = await buscarJsonComRetry(url, contexto);
+  return parsearRespostaPtaxOlinda(payload, dataInicial, dataFinal);
+}
+
 interface ConfiguracaoIndicadorApi {
   metaBase: Omit<IndicadorMetadata, 'atualizadoEm'>;
   coletar: (dataInicial: string, dataFinal: string) => Promise<Cotacao[]>;
@@ -410,10 +491,20 @@ const INDICADORES_API: readonly ConfiguracaoIndicadorApi[] = [
     },
     coletar: (inicio, fim) => coletarIbovespaYahoo(inicio, fim),
   },
+  {
+    metaBase: {
+      codigo: 'USD',
+      nome: 'Dólar Comercial PTAX (venda, fechamento diário em R$/US$)',
+      frequencia: 'diaria',
+      unidade: 'indice_pontos',
+      fonte: 'BCB Olinda (PTAX venda)',
+    },
+    coletar: (inicio, fim) => coletarDolarPtaxOlinda(inicio, fim),
+  },
 ];
 
 /**
- * Orquestra a coleta incremental e idempotente de CDI, IPCA e Ibovespa via API,
+ * Orquestra a coleta incremental e idempotente de CDI, IPCA, Ibovespa e Dólar PTAX via API,
  * gravando metadados e cotações brutas no banco SQLite local.
  */
 export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
@@ -442,7 +533,22 @@ export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
         continue;
       }
 
-      const cotacoes = await item.coletar(dataInicial, dataFinal);
+      let cotacoes: Cotacao[];
+      try {
+        cotacoes = await item.coletar(dataInicial, dataFinal);
+      } catch (erro: unknown) {
+        // Na atualização incremental, instabilidades temporárias de uma fonte (ex.: BCB SGS em fim de semana)
+        // não devem apagar o histórico já salvo nem impedir a coleta dos demais indicadores
+        if (ultimaDataBanco !== null) {
+          const totalSalvo = banco.contarCotacoes(codigo);
+          console.warn(
+            `[coleta_api] Aviso: falha ao atualizar ${codigo} incrementalmente (${extrairMensagemErro(erro)}). Mantendo ${totalSalvo} registros já salvos até ${ultimaDataBanco}.`,
+          );
+          continue;
+        }
+        throw erro;
+      }
+
       const atualizadoEm = new Date().toISOString();
 
       banco.salvarIndicador({

@@ -72,6 +72,7 @@ function criarDadosExemplo(): DadosDashboard {
     periodoNominal: { inicio: '2019-01-02', fim: '2020-02-28', diasUteisCalendario: 5 },
     periodoReal: { inicio: '2019-01-02', fim: '2020-02-28', mesesIpca: 3 },
     forwardFillIbovDias: 1,
+    forwardFillUsdDias: 0,
     ipcaAcumuladoPeriodoReal: 1.1 * 1.05 * 1.1 - 1,
     metricas: [],
     retornosAnuais: {

@@ -3,8 +3,10 @@ import { describe, it } from 'node:test';
 import {
   determinarDataInicialColeta,
   formatarDataParaBcb,
+  formatarDataParaOlindaPtax,
   gerarJanelasBcb,
   parsearRespostaBcb,
+  parsearRespostaPtaxOlinda,
   parsearRespostaYahooChart,
 } from '../src/coleta_api.js';
 import {
@@ -13,8 +15,9 @@ import {
 } from '../src/utils.js';
 
 describe('coleta_api — funções puras de data, número e fatiamento', () => {
-  it('converte datas entre ISO (YYYY-MM-DD) e formato BCB (DD/MM/YYYY)', () => {
+  it('converte datas entre ISO (YYYY-MM-DD), BCB SGS (DD/MM/YYYY) e Olinda PTAX (MM-DD-YYYY)', () => {
     assert.equal(formatarDataParaBcb('2019-01-02'), '02/01/2019');
+    assert.equal(formatarDataParaOlindaPtax('2019-01-02'), '01-02-2019');
     assert.equal(converterDataBrParaIso('02/01/2019'), '2019-01-02');
     assert.equal(converterDataBrParaIso(' 31/12/2026 '), '2026-12-31');
 
@@ -114,5 +117,24 @@ describe('coleta_api — parsing de payloads externos', () => {
       parsearRespostaYahooChart(payloadSemTimestamps, '2019-01-01', '2019-01-10'),
       [],
     );
+  });
+
+  it('faz parse da resposta OData do BCB Olinda (PTAX venda) filtrando intervalo e valores inválidos', () => {
+    const payload = {
+      value: [
+        { cotacaoVenda: 3.7683, dataHoraCotacao: '2019-01-03 13:05:11.123' },
+        { cotacaoVenda: 3.8595, dataHoraCotacao: '2019-01-02 13:04:46.568' },
+        { cotacaoVenda: null, dataHoraCotacao: '2019-01-04 13:00:00.000' },
+        { cotacaoVenda: 3.8748, dataHoraCotacao: '2018-12-31 13:00:00.000' },
+      ],
+    };
+
+    assert.deepEqual(parsearRespostaPtaxOlinda(payload, '2019-01-01', '2019-01-10'), [
+      { data: '2019-01-02', valor: 3.8595 },
+      { data: '2019-01-03', valor: 3.7683 },
+    ]);
+
+    assert.deepEqual(parsearRespostaPtaxOlinda({ value: [] }, '2019-01-01', '2019-01-10'), []);
+    assert.throws(() => parsearRespostaPtaxOlinda({}, '2019-01-01', '2019-01-10'), /campo "value"/i);
   });
 });

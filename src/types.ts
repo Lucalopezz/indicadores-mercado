@@ -1,4 +1,4 @@
-export type CodigoIndicador = 'CDI' | 'IPCA' | 'IMA-B' | 'IBOV';
+export type CodigoIndicador = 'CDI' | 'IPCA' | 'IMA-B' | 'IBOV' | 'USD';
 
 export type FrequenciaIndicador = 'diaria' | 'mensal';
 

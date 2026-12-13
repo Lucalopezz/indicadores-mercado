@@ -1,6 +1,6 @@
 # indicadores-mercado
 
-Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite local e comparar os principais indicadores do mercado financeiro brasileiro desde janeiro de 2019 — **CDI**, **IPCA**, **IMA-B** e **Ibovespa** (além do benchmark extra **CDI + 2% a.a.**) — respondendo à pergunta central:
+Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite local e comparar os principais indicadores do mercado financeiro brasileiro desde janeiro de 2019 — **CDI**, **IPCA**, **IMA-B** e **Ibovespa** (além dos extras **Dólar PTAX** e benchmark **CDI + 2% a.a.**) — respondendo à pergunta central:
 
 > **Entre os indicadores analisados, qual rendeu mais desde 2019, e a que custo de risco?**
 
@@ -22,11 +22,11 @@ npm run pipeline
 | Comando | Descrição |
 | :--- | :--- |
 | `npm run pipeline` | Executa o pipeline completo em um único comando (`coleta:api` → `coleta:scraping` → `analise`) |
-| `npm run coleta:api` | Coleta CDI e IPCA (BCB SGS) e Ibovespa (`^BVSP`) com atualização incremental |
+| `npm run coleta:api` | Coleta CDI e IPCA (BCB SGS), Dólar PTAX (BCB Olinda) e Ibovespa (`^BVSP`) com atualização incremental |
 | `npm run coleta:scraping` | Coleta o IMA-B baixando e processando a planilha oficial da ANBIMA |
 | `npm run analise` | Calcula as métricas financeiras a partir do SQLite e regenera gráficos PNG, tabelas e o dashboard interativo em `output/` |
 | `npm run typecheck` | Valida a tipagem TypeScript estrita (`tsc --noEmit`) |
-| `npm test` | Executa os 29 testes unitários (`node:test` via `tsx`, 100% offline) |
+| `npm test` | Executa os 30 testes unitários (`node:test` via `tsx`, 100% offline) |
 
 ### Estrutura do repositório
 
@@ -68,6 +68,7 @@ indicadores-mercado/
 | **IPCA** | Inflação oficial (deflator) | BCB SGS (série `433`) | API oficial | Mensal (`% a.m.`) | Espelho oficial da variação mensal do IPCA divulgada pelo IBGE, no mesmo endpoint padronizado do SGS. |
 | **IMA-B** | Renda fixa IPCA+ (NTN-B) | ANBIMA Data (`IMAB-HISTORICO.xls`) | Coleta sem API pronta (download automático de arquivo publicado) | Diária (número-índice) | Planilha histórica oficial publicada pela ANBIMA (botão *"Histórico (XLS)"*), conferida até a 6ª casa decimal contra o formulário clássico `ima-sh.asp`. Evita sobrecarga no servidor (~2.000 POSTs diários) obtendo toda a série em 1 única requisição. |
 | **Ibovespa** | Renda variável (ações) | Yahoo Finance (`^BVSP`) | Endpoint JSON público (`fetch` nativo) | Diária (pontos) | Histórico longo e gratuito do próprio índice oficial de retorno total da B3 (dividendos já reinvestidos na metodologia do índice), sem depender de bibliotecas extras. |
+| **Dólar (PTAX)** *(opcional)* | Proteção cambial (spot `R$/US$`) | BCB Olinda (PTAX venda) | API oficial | Diária (`R$/US$`) | API oficial do Banco Central dedicada à PTAX; retorna todo o período em 1 requisição sem limite de 10 anos e sem `HTTP 404` em fins de semana (mais estável que o espelho no SGS série `1`). Mede variação cambial pura (sem juros externos). |
 
 ### Referências e documentação das fontes
 
@@ -90,7 +91,7 @@ Modelagem normalizada em **formato longo** com duas tabelas e integridade refere
 
 | Coluna | Tipo SQLite | Restrições | Descrição |
 | :--- | :--- | :--- | :--- |
-| `codigo` | `TEXT` | `PRIMARY KEY` | Identificador único: `'CDI'`, `'IPCA'`, `'IMA-B'` ou `'IBOV'` |
+| `codigo` | `TEXT` | `PRIMARY KEY` | Identificador único: `'CDI'`, `'IPCA'`, `'IMA-B'`, `'IBOV'` ou `'USD'` |
 | `nome` | `TEXT` | `NOT NULL` | Nome descritivo do indicador |
 | `frequencia` | `TEXT` | `NOT NULL`, `CHECK (frequencia IN ('diaria', 'mensal'))` | Periodicidade da série |
 | `unidade` | `TEXT` | `NOT NULL`, `CHECK (unidade IN ('taxa_percentual', 'indice_pontos'))` | Unidade original dos valores armazenados |
@@ -120,7 +121,7 @@ Modelagem normalizada em **formato longo** com duas tabelas e integridade refere
 
 1. **Base 100 nominal em frequência diária (`02/01/2019` a `10/12/2026`, 1.995 dias úteis)**:
    - **CDI** e o benchmark extra **CDI + 2% a.a.** são compostos no calendário completo de dias úteis do BCB (`I(t) = I(t-1) * (1 + r(t)/100) * (1 + spread_diario)`), com spread diário equivalente `(1,02)^(1/252) - 1`. Todos os ativos iniciam em `100,00` no fechamento de `02/01/2019`.
-   - **IMA-B** e **Ibovespa** são normalizados diretamente pelo nível (`100 * P(t) / P(0)`).
+   - **IMA-B**, **Ibovespa** e **Dólar (PTAX)** são normalizados diretamente pelo nível (`100 * P(t) / P(0)`). No caso do Dólar PTAX, o índice reflete a variação cambial à vista (`R$/US$`) sem juros americanos ou cupom cambial.
    - **IPCA fora do gráfico nominal**: o IPCA mede inflação e **não é um ativo investível**; ele entra apenas para deflacionar o comparativo real e como linha de referência na tabela anual.
    - **Feriados diferentes entre BCB/ANBIMA e B3**: nos 18 dias úteis bancários em que não houve pregão/cotação do Ibovespa, aplicamos *forward-fill* (repetição do último fechamento conhecido) apenas para plotar as curvas no mesmo eixo X diário.
 2. **Volatilidade anualizada e drawdown máximo**:
@@ -169,6 +170,7 @@ Modelagem normalizada em **formato longo** com duas tabelas e integridade refere
 | **CDI + 2% a.a.** | +8,05% | +4,80% | +6,50% | +14,63% | +15,27% | +13,10% | +16,61% | +15,34% | **+142,44%** |
 | **IMA-B** | +22,42% | +6,41% | -1,26% | +6,37% | +16,05% | -2,44% | +13,17% | +12,68% | **+97,51%** |
 | **Ibovespa** | +27,42% | +2,88% | -12,14% | +4,97% | +21,95% | -10,36% | +33,95% | +2,76% | **+81,92%** |
+| **Dólar (PTAX)** | +4,44% | +28,93% | +7,39% | -6,50% | -7,21% | +27,91% | -11,14% | +4,22% | **+48,58%** |
 | **IPCA (inflação)** | +4,31% | +4,52% | +10,06% | +5,78% | +4,62% | +4,83% | +4,26% | +4,47% | **+51,63%*** |
 
 > *\* Período parcial de 2026: investíveis até 10/12/2026; IPCA oficial divulgado até Nov/2026.*
@@ -181,6 +183,7 @@ Modelagem normalizada em **formato longo** com duas tabelas e integridade refere
 | **CDI + 2% a.a.** | +142,44% | +59,14% | 0,26% | 0,00% | Sem queda nominal |
 | **IMA-B** | +97,51% | +29,88% | 7,03% | -12,68% | 14/02/2020 → 23/03/2020 |
 | **Ibovespa** | +81,92% | +29,23% | 23,74% | -46,82% | 23/01/2020 → 23/03/2020 |
+| **Dólar (PTAX)** | +48,58% | -5,16% | 14,25% | -22,23% | 14/05/2020 → 04/04/2022 |
 
 > *\* Retorno nominal, volatilidade e drawdown cobrem 02/01/2019 a 10/12/2026 (1.995 d.u. BCB/ANBIMA; 18 dias com forward-fill no Ibovespa apenas para alinhamento do gráfico diário). Retorno real pela Equação de Fisher cobre 02/01/2019 a 30/11/2026 (95 meses de IPCA acumulado: +51,63%).*
 
@@ -188,7 +191,7 @@ Modelagem normalizada em **formato longo** com duas tabelas e integridade refere
 
 ## Conclusões para um gestor
 
-Entre janeiro de 2019 e dezembro de 2026, o **CDI foi o indicador obrigatório com maior retorno acumulado e melhor relação risco-retorno**: entregou **+107,28% nominal** (**+36,14% real** até nov/2026, descontando **+51,63%** de IPCA), com **volatilidade de apenas 0,26% a.a.** e **drawdown nominal zero**. Na sequência veio o **IMA-B** (**+97,51% nominal** / **+29,88% real**), com risco intermediário (**7,03% a.a.** de volatilidade e drawdown máximo de **-12,68%**), e por último o **Ibovespa** (**+81,92% nominal** / **+29,23% real**), que exigiu suportar **23,74% a.a.** de volatilidade e uma queda de **-46,82%** no pico da pandemia. O benchmark **CDI + 2% a.a.** ilustra o peso dos juros compostos sobre spreads consistentes: chegou a **+142,44% nominal** (**+59,14% real**), superando todos os ativos de risco no recorte completo.
+Entre janeiro de 2019 e dezembro de 2026, o **CDI foi o indicador obrigatório com maior retorno acumulado e melhor relação risco-retorno**: entregou **+107,28% nominal** (**+36,14% real** até nov/2026, descontando **+51,63%** de IPCA), com **volatilidade de apenas 0,26% a.a.** e **drawdown nominal zero**. Na sequência veio o **IMA-B** (**+97,51% nominal** / **+29,88% real**), com risco intermediário (**7,03% a.a.** de volatilidade e drawdown máximo de **-12,68%**), e o **Ibovespa** (**+81,92% nominal** / **+29,23% real**), que exigiu suportar **23,74% a.a.** de volatilidade e queda de **-46,82%** no pico da pandemia. Como contraponto cambial, o **Dólar (PTAX)** acumulou **+48,58% nominal** (**-5,16% real**, perdendo da inflação por não pagar juros), com **14,25% a.a.** de volatilidade e drawdown de **-22,23%**, mas cumpriu papel clássico de proteção em estresse — subindo **+28,93%** em 2020 (COVID-19) e **+27,91%** em 2024 (quando Ibovespa caiu `-10,36%` e IMA-B `-2,44%`). O benchmark **CDI + 2% a.a.** ilustra o peso dos juros compostos sobre spreads consistentes: chegou a **+142,44% nominal** (**+59,14% real**), superando todos os ativos de risco no recorte completo.
 
 Os resultados, porém, mudam drasticamente conforme o **regime macroeconômico**:
 
@@ -251,7 +254,7 @@ npm run analise
 ### O que ele mostra
 
 - **Seletor de janela temporal** (*Todo o período*, *2020–2026*, *2022–2026* e *Últimos 12 meses*): ao trocar o recorte, todas as curvas são renormalizadas para **Base 100** no fechamento imediatamente anterior à data de corte, e os cards/tabelas recalculam retorno nominal, retorno real (Equação de Fisher), volatilidade anualizada (`√252` apenas sobre dias com cotação real) e drawdown máximo com datas de pico e vale.
-- **Cards KPI** por indicador (CDI, `CDI + 2% a.a.`, IMA-B e Ibovespa).
+- **Cards KPI** por indicador (CDI, `CDI + 2% a.a.`, IMA-B, Ibovespa e Dólar PTAX).
 - **Três gráficos ECharts interativos** com zoom temporal (`dataZoom` por barra deslizante e scroll do mouse) e tooltips sincronizados por data:
   1. Retorno acumulado nominal (Base 100 diária).
   2. Retorno acumulado real descontando IPCA (Base 100 mensal pela Equação de Fisher, com linha de poder de compra inicial em `100`).
