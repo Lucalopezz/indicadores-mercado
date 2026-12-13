@@ -109,6 +109,20 @@ export function validarDadosDashboard(dados: DadosDashboard): void {
   }
 }
 
+function substituirPlaceholder(
+  template: string,
+  placeholder: string,
+  valor: string,
+): string {
+  if (!template.includes(placeholder)) {
+    throw new Error(
+      `Placeholder "${placeholder}" não encontrado em src/dashboard/template.html.`,
+    );
+  }
+  // Usa função no replace para evitar interpretação especial de padrões como `$&` no conteúdo
+  return template.replace(placeholder, () => valor);
+}
+
 /**
  * Monta o HTML autocontido do dashboard a partir dos arquivos em `src/dashboard/`
  * (`template.html`, `styles.css`, `calculos.js` e `app.js`), com dados embutidos como JSON seguro.
@@ -122,13 +136,22 @@ export function gerarHtmlDashboard(dados: DadosDashboard): string {
   const scriptInterface = lerAssetDashboard("app.js");
   const dadosJson = serializarJsonSeguro(dados);
 
-  // Usa função no replace para evitar interpretação especial de padrões como `$&` no conteúdo
-  return template
-    .replace("{{CSS}}", () => css)
-    .replace("{{DADOS_JSON}}", () => dadosJson)
-    .replace("{{BUNDLE_ECHARTS}}", () => NOME_BUNDLE_ECHARTS)
-    .replace("{{SCRIPT_CALCULOS}}", () => scriptCalculos)
-    .replace("{{SCRIPT_INTERFACE}}", () => scriptInterface);
+  // Placeholders em comentários CSS/JS evitam corrupção por formatadores como Prettier
+  let html = template;
+  html = substituirPlaceholder(html, "/* {{CSS}} */", css);
+  html = substituirPlaceholder(html, "{{DADOS_JSON}}", dadosJson);
+  html = substituirPlaceholder(html, "{{BUNDLE_ECHARTS}}", NOME_BUNDLE_ECHARTS);
+  html = substituirPlaceholder(
+    html,
+    "/* {{SCRIPT_CALCULOS}} */",
+    scriptCalculos,
+  );
+  html = substituirPlaceholder(
+    html,
+    "/* {{SCRIPT_INTERFACE}} */",
+    scriptInterface,
+  );
+  return html;
 }
 
 /** Caminho do bundle UMD do ECharts para navegador instalado em `node_modules`. */

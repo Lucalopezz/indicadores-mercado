@@ -171,6 +171,20 @@ describe('dashboard — serialização, validação e geração HTML', () => {
     const lido = JSON.parse(match[1]) as DadosDashboard;
     assert.deepEqual(lido.datasDiarias, dados.datasDiarias);
     assert.equal(lido.series.length, 2);
+
+    // Garante que CSS e scripts inline foram injetados sem placeholders residuais e com JS válido
+    assert.ok(html.includes('.grafico'));
+    assert.ok(html.includes('CalculosDashboard'));
+    assert.ok(html.includes('inicializarGraficos'));
+    assert.equal(html.includes('SCRIPT_CALCULOS'), false);
+    assert.equal(html.includes('SCRIPT_INTERFACE'), false);
+    assert.equal(html.includes('{{'), false);
+
+    const scriptsInline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? '');
+    assert.equal(scriptsInline.length, 2);
+    for (const codigo of scriptsInline) {
+      assert.doesNotThrow(() => new vm.Script(codigo));
+    }
   });
 
   it('grava dashboard.html e copia echarts.min.js em pasta temporária', () => {
