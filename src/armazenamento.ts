@@ -12,7 +12,7 @@ import type {
   IndicadorMetadata,
   UnidadeIndicador,
 } from './types.js';
-import { extrairMensagemErro, extrairPartesDataIso } from './utils.js';
+import { extrairMensagemErro, validarDataIso } from './utils.js';
 
 // path.resolve garante caminho portável entre Linux, macOS e Windows
 export const CAMINHO_BANCO_PADRAO = path.resolve(
@@ -80,10 +80,6 @@ function isFrequenciaIndicador(valor: unknown): valor is FrequenciaIndicador {
 
 function isUnidadeIndicador(valor: unknown): valor is UnidadeIndicador {
   return typeof valor === 'string' && UNIDADES_VALIDAS.has(valor);
-}
-
-function validarDataIso(data: string, contexto: string): void {
-  extrairPartesDataIso(data, contexto);
 }
 
 function validarValorNumerico(valor: number, contexto: string): void {

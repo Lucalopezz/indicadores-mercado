@@ -56,13 +56,10 @@ export function formatarDateUtcParaIso(data: Date): string {
 }
 
 /**
- * Valida e extrai `{ ano, mes, dia }` de uma data ISO `YYYY-MM-DD`, conferindo a existência
- * real no calendário via `Date.UTC` (ex.: rejeita `2024-02-30`).
+ * Valida que uma string está no formato ISO `YYYY-MM-DD` e corresponde a uma data existente
+ * no calendário via `Date.UTC` (ex.: rejeita `2024-02-30`).
  */
-export function extrairPartesDataIso(
-  dataIso: string,
-  contexto?: string,
-): { ano: number; mes: number; dia: number } {
+export function validarDataIso(dataIso: string, contexto?: string): void {
   const sufixoContexto = contexto !== undefined ? ` em ${contexto}` : '';
   const match = REGEX_DATA_ISO.exec(dataIso);
   if (match === null) {
@@ -83,8 +80,21 @@ export function extrairPartesDataIso(
   if (!valida) {
     throw new Error(`Data ISO inexistente no calendário${sufixoContexto}: "${dataIso}".`);
   }
+}
 
-  return { ano, mes, dia };
+/**
+ * Extrai `{ ano, mes, dia }` de uma data ISO `YYYY-MM-DD` após validá-la com `validarDataIso`.
+ */
+export function extrairPartesDataIso(
+  dataIso: string,
+  contexto?: string,
+): { ano: number; mes: number; dia: number } {
+  validarDataIso(dataIso, contexto);
+  return {
+    ano: Number(dataIso.slice(0, 4)),
+    mes: Number(dataIso.slice(5, 7)),
+    dia: Number(dataIso.slice(8, 10)),
+  };
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   isObjetoRegistro,
   obterDataHojeBrasilia,
   somarDiasUtc,
+  validarDataIso,
 } from './utils.js';
 
 export const DATA_INICIAL_PADRAO = '2019-01-01';
@@ -66,13 +67,13 @@ export function determinarDataInicialColeta(
   ultimaDataBanco: string | null,
   dataInicialPadrao: string = DATA_INICIAL_PADRAO,
 ): string {
-  extrairPartesDataIso(dataInicialPadrao);
+  validarDataIso(dataInicialPadrao);
 
   if (ultimaDataBanco === null) {
     return dataInicialPadrao;
   }
 
-  extrairPartesDataIso(ultimaDataBanco);
+  validarDataIso(ultimaDataBanco);
 
   // Pedir a partir da última data já salva (com UPSERT idempotente) captura eventuais revisões
   // recentes da fonte e evita abrir janelas vazias quando ainda não há novo pregão publicado
@@ -88,8 +89,8 @@ export function gerarJanelasBcb(
   dataFinal: string,
   tamanhoAnos: number = TAMANHO_FATIA_ANOS_BCB,
 ): JanelaDatas[] {
-  extrairPartesDataIso(dataInicial);
-  extrairPartesDataIso(dataFinal);
+  validarDataIso(dataInicial);
+  validarDataIso(dataFinal);
 
   if (!Number.isInteger(tamanhoAnos) || tamanhoAnos <= 0) {
     throw new Error(`tamanhoAnos deve ser inteiro positivo, recebido: ${String(tamanhoAnos)}.`);
@@ -181,8 +182,8 @@ export function parsearRespostaYahooChart(
   dataInicial: string,
   dataFinal: string,
 ): Cotacao[] {
-  extrairPartesDataIso(dataInicial);
-  extrairPartesDataIso(dataFinal);
+  validarDataIso(dataInicial);
+  validarDataIso(dataFinal);
 
   if (!isObjetoRegistro(payload) || !isObjetoRegistro(payload['chart'])) {
     throw new Error('Resposta inesperada do Yahoo Finance (^BVSP): campo "chart" ausente.');
