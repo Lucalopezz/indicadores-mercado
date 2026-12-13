@@ -1,12 +1,18 @@
 # indicadores-mercado
 
-Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite local e comparar indicadores do mercado financeiro brasileiro desde janeiro de 2019: **CDI**, **IPCA**, **IMA-B** e **Ibovespa**.
+Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite local e comparar os principais indicadores do mercado financeiro brasileiro desde janeiro de 2019 — **CDI**, **IPCA**, **IMA-B** e **Ibovespa** (além do benchmark extra **CDI + 2% a.a.**) — respondendo à pergunta central:
 
-## Pré-requisitos e execução
+> **Entre os indicadores analisados, qual rendeu mais desde 2019, e a que custo de risco?**
 
-- **Node.js `>= 20.0.0`** (Linux, macOS ou Windows)
+---
+
+## Como instalar e rodar
+
+- **Pré-requisito**: **Node.js `>= 20.0.0`** (compatível com Linux, macOS e Windows, sem dependências nativas C++ nem navegador headless).
 
 ```bash
+git clone <url-do-repositorio>
+cd indicadores-mercado
 npm install
 npm run pipeline
 ```
@@ -15,26 +21,61 @@ npm run pipeline
 
 | Comando | Descrição |
 | :--- | :--- |
-| `npm run pipeline` | Executa o pipeline completo (`coleta:api` -> `coleta:scraping` -> `analise`) |
-| `npm run coleta:api` | Executa apenas a coleta via API (CDI, IPCA e Ibovespa) |
-| `npm run coleta:scraping` | Executa apenas o scraping do IMA-B (ANBIMA) |
-| `npm run analise` | Executa apenas os cálculos financeiros e regenera gráficos/tabelas |
-| `npm run typecheck` | Valida a tipagem TypeScript (`tsc --noEmit`) |
-| `npm test` | Executa os testes unitários (`node:test` via `tsx`) |
+| `npm run pipeline` | Executa o pipeline completo em um único comando (`coleta:api` → `coleta:scraping` → `analise`) |
+| `npm run coleta:api` | Coleta CDI e IPCA (BCB SGS) e Ibovespa (`^BVSP`) com atualização incremental |
+| `npm run coleta:scraping` | Coleta o IMA-B baixando e processando a planilha oficial da ANBIMA |
+| `npm run analise` | Calcula as métricas financeiras a partir do SQLite e regenera gráficos PNG e tabelas em `output/` |
+| `npm run typecheck` | Valida a tipagem TypeScript estrita (`tsc --noEmit`) |
+| `npm test` | Executa os 23 testes unitários (`node:test` via `tsx`, 100% offline) |
+
+### Estrutura do repositório
+
+```text
+indicadores-mercado/
+├── README.md
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── src/
+│   ├── index.ts              # Orquestrador do pipeline completo
+│   ├── armazenamento.ts      # Camada SQLite (sql.js), schema e upsert idempotente
+│   ├── coleta_api.ts         # Coleta via API (BCB SGS 12/433 + Yahoo Finance ^BVSP)
+│   ├── coleta_scraping.ts    # Coleta sem API pronta do IMA-B (planilha oficial ANBIMA)
+│   ├── analise.ts            # Alinhamento, métricas financeiras e geração de gráficos PNG
+│   └── types.ts              # Contratos TypeScript compartilhados
+├── tests/                    # Testes unitários (armazenamento, parsers e fórmulas financeiras)
+├── data/
+│   └── indicadores.db        # Banco SQLite local (atualizado incrementalmente pelo pipeline)
+└── output/
+    ├── retorno_nominal_base100.png
+    ├── retorno_real_base100.png
+    ├── drawdown_historico.png
+    ├── resumo_metricas.json
+    └── tabelas.md
+```
+
+---
+
+## Fontes de dados e justificativas
+
+| Indicador | Papel | Fonte | Tipo de coleta | Frequência e unidade bruta | Por que esta fonte? |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **CDI** | Renda fixa pós-fixada | BCB SGS (série `12`) | API oficial | Diária (`% a.d.`) | API oficial gratuita e sem cadastro; a série `12` é diária (permite compor curva, volatilidade e drawdown diários, ao contrário da série mensal `4391`). |
+| **IPCA** | Inflação oficial (deflator) | BCB SGS (série `433`) | API oficial | Mensal (`% a.m.`) | Espelho oficial da variação mensal do IPCA divulgada pelo IBGE, no mesmo endpoint padronizado do SGS. |
+| **IMA-B** | Renda fixa IPCA+ (NTN-B) | ANBIMA Data (`IMAB-HISTORICO.xls`) | Coleta sem API pronta (download automático de arquivo publicado) | Diária (número-índice) | Planilha histórica oficial publicada pela ANBIMA (botão *"Histórico (XLS)"*), conferida até a 6ª casa decimal contra o formulário clássico `ima-sh.asp`. Evita sobrecarga no servidor (~2.000 POSTs diários) obtendo toda a série em 1 única requisição. |
+| **Ibovespa** | Renda variável (ações) | Yahoo Finance (`^BVSP`) | Endpoint JSON público (`fetch` nativo) | Diária (pontos) | Histórico longo e gratuito do próprio índice oficial de retorno total da B3 (dividendos já reinvestidos na metodologia do índice), sem depender de bibliotecas extras. |
 
 ---
 
 ## Armazenamento local (SQLite)
 
-Os dados coletados são persistidos em um banco SQLite local em `data/indicadores.db`, gerenciado pelo módulo [`src/armazenamento.ts`](src/armazenamento.ts) com `sql.js` (SQLite oficial em WebAssembly, sem compilação nativa C++ e compatível com Node `>= 20`).
+Os dados coletados são persistidos no banco SQLite local em [`data/indicadores.db`](data/indicadores.db), gerenciado por [`src/armazenamento.ts`](src/armazenamento.ts) com `sql.js` (SQLite oficial em WebAssembly — zero compilação nativa C++ e compatível com Node `>= 20`).
 
 ### Schema do banco de dados
 
-O banco adota uma modelagem normalizada em **formato longo** com duas tabelas e chaves estrangeiras habilitadas (`PRAGMA foreign_keys = ON`).
+Modelagem normalizada em **formato longo** com duas tabelas e integridade referencial ativa (`PRAGMA foreign_keys = ON`).
 
 #### Tabela `indicadores`
-
-Armazena os metadados descritivos de cada série histórica coletada.
 
 | Coluna | Tipo SQLite | Restrições | Descrição |
 | :--- | :--- | :--- | :--- |
@@ -42,29 +83,140 @@ Armazena os metadados descritivos de cada série histórica coletada.
 | `nome` | `TEXT` | `NOT NULL` | Nome descritivo do indicador |
 | `frequencia` | `TEXT` | `NOT NULL`, `CHECK (frequencia IN ('diaria', 'mensal'))` | Periodicidade da série |
 | `unidade` | `TEXT` | `NOT NULL`, `CHECK (unidade IN ('taxa_percentual', 'indice_pontos'))` | Unidade original dos valores armazenados |
-| `fonte` | `TEXT` | `NOT NULL` | Origem oficial dos dados (ex.: `BCB SGS (série 12)`, `ANBIMA`) |
+| `fonte` | `TEXT` | `NOT NULL` | Origem oficial dos dados |
 | `atualizado_em` | `TEXT` | `NOT NULL` | Timestamp ISO 8601 da última atualização |
 
 #### Tabela `cotacoes`
 
-Armazena as observações históricas brutas (uma linha por indicador e data).
-
 | Coluna | Tipo SQLite | Restrições | Descrição |
 | :--- | :--- | :--- | :--- |
-| `indicador_codigo` | `TEXT` | `NOT NULL`, `FOREIGN KEY -> indicadores(codigo) ON DELETE CASCADE` | Código do indicador ao qual a cotação pertence |
-| `data` | `TEXT` | `NOT NULL` | Data de referência no padrão ISO `YYYY-MM-DD` |
-| `valor` | `REAL` | `NOT NULL` | Valor numérico na unidade original do indicador |
-| — | — | `PRIMARY KEY (indicador_codigo, data)` | Chave primária composta que impede duplicidade e indexa consultas por indicador/data |
+| `indicador_codigo` | `TEXT` | `NOT NULL`, `FOREIGN KEY -> indicadores(codigo) ON DELETE CASCADE` | Código do indicador |
+| `data` | `TEXT` | `NOT NULL` | Data de referência em ISO `YYYY-MM-DD` |
+| `valor` | `REAL` | `NOT NULL` | Valor numérico bruto na unidade original |
+| — | — | `PRIMARY KEY (indicador_codigo, data)` | Chave composta que impede duplicidade e acelera consultas por indicador/data |
 
-### Decisões de modelagem e garantias
+### Garantias de engenharia de dados
 
-- **Por que formato longo em vez de uma coluna por indicador?**
-  - Os indicadores possuem frequências e calendários diferentes (CDI, IMA-B e Ibovespa são diários com eventuais feriados distintos; IPCA é mensal). O formato longo evita colunas esparsas cheias de `NULL` e permite incluir novos indicadores sem `ALTER TABLE`.
-- **Idempotência (zero duplicação)**:
-  - Protegida em duas camadas: a restrição `PRIMARY KEY (indicador_codigo, data)` no schema e a escrita via `INSERT ... ON CONFLICT(indicador_codigo, data) DO UPDATE SET valor = excluded.valor`. Executar a coleta 2 ou mais vezes mantém exatamente a mesma contagem de registros e atualiza eventuais valores revisados pela fonte.
-- **Atomicidade e desempenho**:
-  - Cada lote de cotações é validado previamente (formato/existência da data ISO via `Date.UTC` e `Number.isFinite`) e gravado dentro de uma transação (`BEGIN TRANSACTION` / `COMMIT` / `ROLLBACK`).
-- **Dados crus no banco**:
-  - As séries são gravadas na unidade original (CDI em `% a.d.`, IPCA em `% a.m.`, IMA-B e Ibovespa em pontos/índice). Normalizações (Base 100), retorno real (Equação de Fisher), volatilidade e drawdown ficam exclusivamente na camada de análise (`src/analise.ts`).
-- **Suporte a atualização incremental**:
-  - A consulta `buscarUltimaData(codigo)` (`SELECT MAX(data) FROM cotacoes WHERE indicador_codigo = ?`) permite que as etapas de coleta baixem apenas o período faltante em execuções subsequentes.
+- **Idempotência (zero duplicação)**: garantida por `PRIMARY KEY (indicador_codigo, data)` + `INSERT ... ON CONFLICT(indicador_codigo, data) DO UPDATE SET valor = excluded.valor` dentro de transações atômicas (`BEGIN`/`COMMIT`/`ROLLBACK`). Rodar a coleta 2 ou mais vezes mantém a mesma contagem e absorve eventuais revisões da fonte.
+- **Atualização incremental (extra)**: antes de consultar as fontes, `buscarUltimaData(codigo)` identifica a última data gravada para baixar apenas o período faltante (pedindo a partir da última data inclusiva para capturar revisões e evitar janelas vazias).
+- **Dados crus no banco**: nenhuma cotação bruta é sobrescrita por Base 100 no SQLite; toda normalização e cálculo financeiro ocorre em [`src/analise.ts`](src/analise.ts), permitindo trocar a data inicial da análise sem recoletar nada.
+
+---
+
+## Decisões metodológicas e limitações conhecidas
+
+### Metodologia financeira e alinhamento de séries
+
+1. **Base 100 nominal em frequência diária (`02/01/2019` a `10/12/2026`, 1.995 dias úteis)**:
+   - **CDI** e o benchmark extra **CDI + 2% a.a.** são compostos no calendário completo de dias úteis do BCB (`I(t) = I(t-1) * (1 + r(t)/100) * (1 + spread_diario)`), com spread diário equivalente `(1,02)^(1/252) - 1`. Todos os ativos iniciam em `100,00` no fechamento de `02/01/2019`.
+   - **IMA-B** e **Ibovespa** são normalizados diretamente pelo nível (`100 * P(t) / P(0)`).
+   - **IPCA fora do gráfico nominal**: o IPCA mede inflação e **não é um ativo investível**; ele entra apenas para deflacionar o comparativo real e como linha de referência na tabela anual.
+   - **Feriados diferentes entre BCB/ANBIMA e B3**: nos 18 dias úteis bancários em que não houve pregão/cotação do Ibovespa, aplicamos *forward-fill* (repetição do último fechamento conhecido) apenas para plotar as curvas no mesmo eixo X diário.
+2. **Volatilidade anualizada e drawdown máximo**:
+   - Calculados sobre os dias úteis reais de cada ativo dentro do período comum (sem incluir os 18 dias preenchidos do Ibovespa, evitando distorcer o desvio padrão com retornos artificiais de `0%`).
+   - Volatilidade calculada como desvio padrão amostral (`N - 1`) dos retornos diários simples multiplicado por `√252` (convenção brasileira de 252 dias úteis).
+3. **Retorno real pela Equação de Fisher em base mensal (`02/01/2019` a `30/11/2026`, 95 meses)**:
+   - Fórmula multiplicativa exata: `r_real = (1 + r_nominal) / (1 + IPCA) - 1` (nunca subtração simples).
+   - Como o IPCA é divulgado apenas mensalmente pelo IBGE, o comparativo real usa os fechamentos mensais até o último mês com IPCA publicado (`Nov/2026`), evitando inventar uma inflação diária artificial.
+4. **Retorno por ano-calendário**:
+   - Para 2019, usa como base o ponto inicial `02/01/2019` (`100,00`). Para os anos seguintes (`2020–2026`), usa sempre o fechamento do **último dia útil do ano anterior (`Y - 1`)**, preservando o retorno do primeiro pregão de cada ano.
+
+### Limitações e achados técnicos documentados
+
+- **Coleta na ANBIMA (respeito a `robots.txt` e formatos)**:
+  - `www.anbima.com.br/robots.txt` retorna `404` (sem restrições) e `data.anbima.com.br/robots.txt` retorna `200` permitindo `/indices`.
+  - O BFF interno do portal (`data-api.prd.anbima.com.br`) retorna `401` exigindo autenticação por token — respeitado sem tentativa de contorno.
+  - O formulário clássico (`ima-sh.asp`) funciona via `POST`, mas devolve apenas 1 dia por consulta (~2.000 requisições para 2019–2026). Por isso optamos pelo download automático do arquivo consolidado `IMAB-HISTORICO.xls` em 1 única requisição HTTP.
+  - **Pegadinhas de formato tratadas**: apesar da extensão `.xls`, o binário da ANBIMA é internamente um `.xlsx` (OOXML/ZIP); além disso, a coluna `Índice` alterna entre `"IMA-B"` (datas antigas) e `"IMA - B"` (após migração para o ANBIMA Data). O filtro normaliza apenas espaços ao redor do hífen para garantir correspondência estrita e nunca misturar `IMA-B` com `IMA-B 5` ou `IMA-B 5+`.
+- **API do BCB SGS**:
+  - Impõe janela máxima de 10 anos para séries diárias → consultas fatiadas automaticamente em blocos de 5 anos com pausa entre fatias.
+  - Retorna HTTP `404` (`"Value(s) not found"`) em janelas sem pregão (ex.: fins de semana na atualização incremental) → tratado explicitamente como retorno vazio.
+  - Apresenta instabilidades pontuais (`HTTP 503` / lentidão), mitigadas por timeout (`AbortSignal.timeout`) e retry com backoff exponencial.
+- **Defasagem de divulgação**: o IPCA de dezembro/2026 só é divulgado em janeiro, razão pela qual o comparativo real vai até `30/11/2026` enquanto o nominal vai até `10/12/2026` (último dia comum publicado para CDI, IMA-B e Ibovespa).
+
+---
+
+## Resultados: gráficos e tabelas
+
+### 1. Retorno acumulado nominal (Base 100 — Jan/2019 a Dez/2026)
+
+![Retorno acumulado nominal Base 100](output/retorno_nominal_base100.png)
+
+### 2. Retorno acumulado real, descontando o IPCA (Base 100 — Jan/2019 a Nov/2026)
+
+![Retorno acumulado real Base 100](output/retorno_real_base100.png)
+
+### 3. Drawdown histórico diário (queda do pico ao vale)
+
+![Drawdown histórico diário](output/drawdown_historico.png)
+
+### 4. Retorno nominal por ano-calendário
+
+| Indicador | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026* | Acumulado nominal |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **CDI** | +5,93% | +2,76% | +4,42% | +12,39% | +13,04% | +10,88% | +14,32% | +13,23% | **+107,28%** |
+| **CDI + 2% a.a.** | +8,05% | +4,80% | +6,50% | +14,63% | +15,27% | +13,10% | +16,61% | +15,34% | **+142,44%** |
+| **IMA-B** | +22,42% | +6,41% | -1,26% | +6,37% | +16,05% | -2,44% | +13,17% | +12,68% | **+97,51%** |
+| **Ibovespa** | +27,42% | +2,88% | -12,14% | +4,97% | +21,95% | -10,36% | +33,95% | +2,76% | **+81,92%** |
+| **IPCA (inflação)** | +4,31% | +4,52% | +10,06% | +5,78% | +4,62% | +4,83% | +4,26% | +4,47% | **+51,63%*** |
+
+> *\* Período parcial de 2026: investíveis até 10/12/2026; IPCA oficial divulgado até Nov/2026.*
+
+### 5. Resumo de retorno e risco (período completo)
+
+| Indicador | Retorno nominal | Retorno real (Fisher)* | Volatilidade anualizada | Drawdown máximo | Pico → Vale |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| **CDI** | +107,28% | +36,14% | 0,26% | 0,00% | Sem queda nominal |
+| **CDI + 2% a.a.** | +142,44% | +59,14% | 0,26% | 0,00% | Sem queda nominal |
+| **IMA-B** | +97,51% | +29,88% | 7,03% | -12,68% | 14/02/2020 → 23/03/2020 |
+| **Ibovespa** | +81,92% | +29,23% | 23,74% | -46,82% | 23/01/2020 → 23/03/2020 |
+
+> *\* Retorno nominal, volatilidade e drawdown cobrem 02/01/2019 a 10/12/2026 (1.995 d.u. BCB/ANBIMA; 18 dias com forward-fill no Ibovespa apenas para alinhamento do gráfico diário). Retorno real pela Equação de Fisher cobre 02/01/2019 a 30/11/2026 (95 meses de IPCA acumulado: +51,63%).*
+
+---
+
+## Conclusões para um gestor
+
+Entre janeiro de 2019 e dezembro de 2026, o **CDI foi o indicador obrigatório com maior retorno acumulado e melhor relação risco-retorno**: entregou **+107,28% nominal** (**+36,14% real** até nov/2026, descontando **+51,63%** de IPCA), com **volatilidade de apenas 0,26% a.a.** e **drawdown nominal zero**. Na sequência veio o **IMA-B** (**+97,51% nominal** / **+29,88% real**), com risco intermediário (**7,03% a.a.** de volatilidade e drawdown máximo de **-12,68%**), e por último o **Ibovespa** (**+81,92% nominal** / **+29,23% real**), que exigiu suportar **23,74% a.a.** de volatilidade e uma queda de **-46,82%** no pico da pandemia. O benchmark **CDI + 2% a.a.** ilustra o peso dos juros compostos sobre spreads consistentes: chegou a **+142,44% nominal** (**+59,14% real**), superando todos os ativos de risco no recorte completo.
+
+Os resultados, porém, mudam drasticamente conforme o **regime macroeconômico**:
+
+- **2019 (juros em queda)**: ativos de *duration* longa e risco brilharam — **Ibovespa (+27,42%)** e **IMA-B (+22,42%)** deixaram o **CDI (+5,93%)** muito para trás, beneficiados pelo fechamento das curvas de juros.
+- **2020–2021 (choque COVID-19, Selic a 2% e repique inflacionário)**: em março de 2020, o Ibovespa caiu quase pela metade em dois meses (`23/01/2020 → 23/03/2020`) e o IMA-B recuou `-12,68%` por abertura abrupta de juros reais. Na sequência, com Selic na mínima histórica e IPCA em `+4,52%` (2020) e `+10,06%` (2021), o **CDI perdeu poder de compra por quase dois anos** (ficou abaixo de 100 no gráfico real entre o fim de 2020 e meados de 2022), enquanto o IMA-B permaneceu acima de 100 em termos reais durante todo o período.
+- **2022–2026 (juros reais estruturalmente elevados)**: o aperto monetário elevou o CDI para a faixa de `10,9%` a `14,3% a.a.`, permitindo que ele ultrapassasse o IMA-B e o Ibovespa em acumulado com oscilação mínima. O Ibovespa alternou anos muito fortes (`+21,95%` em 2023 e `+33,95%` em 2025) com quedas expressivas (`-10,36%` em 2024 e realização forte no início de dezembro de 2026, quando caiu de `178.348` pts em `30/11` para `165.566` pts em `10/12`, explicando por que seu retorno real até nov/2026 ficou quase empatado com o IMA-B enquanto o nominal até 10/12 abriu diferença).
+
+### O que olhar além do retorno passado antes de recomendar
+
+1. **Horizonte e liquidez**: a marcação a mercado do IMA-B (que gerou anos negativos como `-1,26%` em 2021 e `-2,44%` em 2024) e os longos períodos *underwater* do Ibovespa punem quem precisa resgatar no curto prazo.
+2. **Tolerância a drawdown e comportamento do investidor**: suportar `-46,82%` sem capitular no fundo exige mandato e perfil adequados; na prática, o risco de cauda determina se o cliente permanece investido até a recuperação.
+3. **Regime prospectivo de juros**: o domínio do CDI entre 2022 e 2026 ocorreu sob juros reais excepcionalmente altos no Brasil. Em um cenário futuro de queda sustentada da Selic ou surpresa inflacionária, **IMA-B** (fechamento de juro real + proteção ao IPCA) e **Ibovespa** tendem a capturar valorização que o pós-fixado não entrega.
+4. **Diversificação, custos e tributação**: em carteira real, combinar pós-fixado (caixa/liquidez), inflação longa (proteção de poder de compra) e renda variável (crescimento) reduz volatilidade via descorrelação — sempre considerando alíquotas de IR, taxas de administração/custódia e spreads de execução.
+
+---
+
+## Como usei IA
+
+### 1. Ferramentas utilizadas e para quê
+
+- **Chat de IA na web**: após a leitura do enunciado, usado na fase inicial de concepção para discutir a arquitetura do case, escolher a stack (a IA inicialmente sugeriu Python, mas optei por **TypeScript/Node.js** por ter maior domínio prático da linguagem) e selecionar bibliotecas leves e portáveis sem compilação nativa C++ (como `sql.js` em vez de `better-sqlite3`, e `echarts` SSR + `sharp` em vez de `node-canvas`).
+- **Antigravity CLI (agente no terminal)**: usado como copiloto e tutor durante o desenvolvimento passo a passo — estruturando o plano por etapas, revisando conceitos financeiros (Equação de Fisher, marcação a mercado no IMA-B, convenção de 252 dias úteis), implementando os módulos em `src/` e escrevendo testes unitários com `node:test`.
+
+### 2. Exemplo de prompt que funcionou bem
+
+> *"Antes do passo 1, crie um planejamento separado por etapa destrinchando requisitos e decisões técnicas, uma nota explicando os conceitos financeiros do case e outra explicando todas as bibliotecas escolhidas, por que usamos cada uma e possíveis problemas de portabilidade no `git clone`."*
+
+Pedir o mapeamento completo das decisões e conceitos **antes** de gerar código evitou escolhas frágeis de portabilidade logo na largada e permitiu acompanhar e questionar cada etapa com clareza.
+
+### 3. Erros cometidos pela IA (como foram percebidos e corrigidos)
+
+1. **Sobreposição e legibilidade nos gráficos PNG (ECharts SSR)**: na primeira renderização de `retorno_real_base100.png` e `retorno_nominal_base100.png`, o código gerado executou sem nenhum erro, mas a configuração de `markLine` colocou o texto `"Poder de compra inicial (100)"` por cima das curvas iniciais de 2019 e rotacionou os rótulos dos eventos (*Mar/2020 COVID-19* e *Mar/2021 Ciclo alta Selic*) a 90° na vertical. O problema só apareceu ao **abrir e inspecionar visualmente os PNGs gerados** e foi corrigido reposicionando o rótulo para `insideEndBottom` (área livre na direita) e fixando `rotate: 0` nos eventos.
+2. **Suposições iniciais sobre o scraping da ANBIMA e tipagem estrita**: no planejamento inicial, a IA assumiu que o IMA-B seria extraído via `cheerio` no formulário `ima-sh.asp` e que a coluna viria sempre como `"IMA-B"` em `.xls` binário. Ao testar as respostas reais da ANBIMA, verificou-se que o formulário limita a consulta a 1 dia por `POST`, que o arquivo `IMAB-HISTORICO.xls` é internamente OOXML (`.xlsx`) e que a ANBIMA alterou a grafia para `"IMA - B"` nos dados recentes — o que exigiu adaptar o parser e o filtro estrito (`ehIndiceImaBExato`). Além disso, nos testes do parser de planilha, a IA tipou a função aceitando apenas `CellValue` sem `null`, erro capturado imediatamente pelo `npm run typecheck` (`TS2345`) e corrigido para `CellValue | null | undefined`.
+
+### 4. O que preferi fazer sem IA (e por quê)
+
+- **Validação manual da lógica, dos testes e dos dados**: em vez de confiar apenas na IA ou nos testes gerados por ela, revisei as regras linha a linha, verifiquei se os testes realmente validam o que importa e fiz consultas SQL diretas em `data/indicadores.db` via `sqlite3` para confirmar datas de 2019 a 2026, escalas e ausência de duplicatas.
+- **Decisões de engenharia e organização**: definição de padrões do repositório (como usar TypeScript, adotar TSDoc enxuto nos métodos públicos no `AGENTS.md`, e separar commits pequenos e incrementais sem misturar etapas), além da revisão final das conclusões com entendimento próprio para a apresentação.
+
+### 5. Links das conversas
+
+- O desenvolvimento principal foi conduzido em ambiente local via CLI (que não gera links públicos compartilháveis) e as conversas iniciais na web não foram publicadas por link aberto.
