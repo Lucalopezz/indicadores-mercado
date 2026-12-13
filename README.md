@@ -24,9 +24,9 @@ npm run pipeline
 | `npm run pipeline` | Executa o pipeline completo em um único comando (`coleta:api` → `coleta:scraping` → `analise`) |
 | `npm run coleta:api` | Coleta CDI e IPCA (BCB SGS) e Ibovespa (`^BVSP`) com atualização incremental |
 | `npm run coleta:scraping` | Coleta o IMA-B baixando e processando a planilha oficial da ANBIMA |
-| `npm run analise` | Calcula as métricas financeiras a partir do SQLite e regenera gráficos PNG e tabelas em `output/` |
+| `npm run analise` | Calcula as métricas financeiras a partir do SQLite e regenera gráficos PNG, tabelas e o dashboard interativo em `output/` |
 | `npm run typecheck` | Valida a tipagem TypeScript estrita (`tsc --noEmit`) |
-| `npm test` | Executa os 23 testes unitários (`node:test` via `tsx`, 100% offline) |
+| `npm test` | Executa os 29 testes unitários (`node:test` via `tsx`, 100% offline) |
 
 ### Estrutura do repositório
 
@@ -42,6 +42,8 @@ indicadores-mercado/
 │   ├── coleta_api.ts         # Coleta via API (BCB SGS 12/433 + Yahoo Finance ^BVSP)
 │   ├── coleta_scraping.ts    # Coleta sem API pronta do IMA-B (planilha oficial ANBIMA)
 │   ├── analise.ts            # Alinhamento, métricas financeiras e geração de gráficos PNG
+│   ├── dashboard.ts          # Montagem e persistência do dashboard HTML interativo
+│   ├── dashboard/            # Assets do dashboard (template.html, styles.css, calculos.js, app.js)
 │   └── types.ts              # Contratos TypeScript compartilhados
 ├── tests/                    # Testes unitários (armazenamento, parsers e fórmulas financeiras)
 ├── specs/                    # Especificações de implementação por etapa
@@ -221,3 +223,34 @@ Pedir o mapeamento completo das decisões e conceitos **antes** de gerar código
 ### 5. Links das conversas
 
 - O desenvolvimento principal foi conduzido em ambiente local via CLI (que não gera links públicos compartilháveis) e as conversas iniciais na web não foram publicadas por link aberto.
+
+---
+
+## Dashboard interativo (extra)
+
+Como complemento aos gráficos PNG estáticos embutidos neste `README`, o comando `npm run analise` (e `npm run pipeline`) gera automaticamente um **dashboard interativo local** em `output/dashboard.html`.
+
+### Como abrir
+
+```bash
+npm run analise
+# Linux: xdg-open output/dashboard.html
+# macOS: open output/dashboard.html
+# Windows: start output\dashboard.html
+```
+
+### O que ele mostra
+
+- **Seletor de janela temporal** (*Todo o período*, *2020–2026*, *2022–2026* e *Últimos 12 meses*): ao trocar o recorte, todas as curvas são renormalizadas para **Base 100** no fechamento imediatamente anterior à data de corte, e os cards/tabelas recalculam retorno nominal, retorno real (Equação de Fisher), volatilidade anualizada (`√252` apenas sobre dias com cotação real) e drawdown máximo com datas de pico e vale.
+- **Cards KPI** por indicador (CDI, `CDI + 2% a.a.`, IMA-B e Ibovespa).
+- **Três gráficos ECharts interativos** com zoom temporal (`dataZoom` por barra deslizante e scroll do mouse) e tooltips sincronizados por data:
+  1. Retorno acumulado nominal (Base 100 diária).
+  2. Retorno acumulado real descontando IPCA (Base 100 mensal pela Equação de Fisher, com linha de poder de compra inicial em `100`).
+  3. Drawdown histórico (*underwater*).
+- **Tabelas** de retorno/risco da janela selecionada e retorno nominal por ano-calendário.
+
+### Por que foi feito assim e o que utiliza
+
+- **HTML estático + ECharts offline em vez de Streamlit/Dash/Power BI**: mantém 100% do projeto em TypeScript/Node.js (sem exigir ambiente Python, servidor rodando em paralelo ou ferramentas proprietárias), reaproveita a própria dependência `echarts` já instalada para os PNGs e funciona totalmente offline a partir do arquivo local `output/echarts.min.js` copiado de `node_modules`.
+- **Código-fonte separado e testável**: em vez de misturar HTML/CSS/JS em strings dentro do TypeScript, os arquivos ficam organizados em `src/dashboard/` (`template.html`, `styles.css`, `calculos.js` e `app.js`), montados por [`src/dashboard.ts`](src/dashboard.ts) com serialização segura do JSON embutido. O módulo de cálculos (`src/dashboard/calculos.js`) é independente do DOM e validado em [`tests/dashboard.test.ts`](tests/dashboard.test.ts) via `node:vm`, garantindo paridade numérica exata (`< 1e-12`) com o backend em `src/analise.ts`.
+- **Higiene do repositório**: `output/dashboard.html` e `output/echarts.min.js` (~1,1 MB) ficam listados no `.gitignore` para serem gerados sob demanda no `npm run pipeline` / `npm run analise` sem versionar bibliotecas minificadas no Git.

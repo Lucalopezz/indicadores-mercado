@@ -13,6 +13,7 @@ Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite loca
 - `src/coleta_api.ts` — coleta via API oficial (BCB SGS: CDI série 12, IPCA série 433) e Ibovespa (`^BVSP`).
 - `src/coleta_scraping.ts` — coleta sem API pronta do IMA-B na ANBIMA (respeitando `robots.txt` e pausas).
 - `src/analise.ts` — alinhamento das séries, métricas de risco/retorno e geração de gráficos PNG em `output/`.
+- `src/dashboard.ts` e `src/dashboard/` — montagem e assets (`template.html`, `styles.css`, `calculos.js`, `app.js`) do dashboard HTML interativo (`output/dashboard.html`) com ECharts offline.
 - `src/types.ts` — tipos TypeScript compartilhados.
 - `specs/` — especificações de implementação em formato SDD leve (`specs/inicial/` e `specs/opcionais/`).
 - `tests/` — testes unitários (`node:test` via `tsx`).

@@ -5,6 +5,7 @@ import * as echarts from 'echarts';
 import type { EChartsOption } from 'echarts';
 import sharp from 'sharp';
 import { abrirBanco, CAMINHO_BANCO_PADRAO } from './armazenamento.js';
+import { salvarDashboard } from './dashboard.js';
 import type { Cotacao, MetricasRiscoRetorno } from './types.js';
 
 export const PASTA_OUTPUT_PADRAO = path.resolve(process.cwd(), 'output');
@@ -1044,7 +1045,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     path.join(pastaOutput, 'drawdown_historico.png'),
   );
 
-  // Grava artefatos estruturados (JSON + Markdown) em output/
+  // Grava artefatos estruturados (JSON + Markdown) e dashboard HTML interativo em output/
   const tabelasMd = gerarMarkdownTabelas(resumo);
   fs.writeFileSync(
     path.join(pastaOutput, 'resumo_metricas.json'),
@@ -1053,7 +1054,53 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
   );
   fs.writeFileSync(path.join(pastaOutput, 'tabelas.md'), tabelasMd, 'utf8');
 
-  console.log(`[analise] Gráficos e tabelas gerados em ${pastaOutput}`);
+  const datasImabReais = new Set(imabBase100.map((p) => p.data));
+  const datasIbovReais = new Set(ibovBase100.map((p) => p.data));
+  const todosDiasReais = datasCalendario.map(() => true);
+
+  const caminhoDashboard = salvarDashboard(pastaOutput, {
+    geradoEm: new Date().toISOString(),
+    datasDiarias: datasCalendario,
+    datasMensais: cdiRealMensal.map((p) => p.data),
+    ipcaMensal: ipcaMesesPeriodo,
+    series: [
+      {
+        nome: 'CDI',
+        cor: CORES.cdi,
+        benchmark: false,
+        nominal: cdiBase100.map((p) => p.valor),
+        diaReal: todosDiasReais,
+        real: cdiRealMensal.map((p) => p.valor),
+      },
+      {
+        nome: 'CDI + 2% a.a.',
+        cor: CORES.cdiMais2,
+        benchmark: true,
+        nominal: cdiMais2Base100.map((p) => p.valor),
+        diaReal: todosDiasReais,
+        real: cdiMais2RealMensal.map((p) => p.valor),
+      },
+      {
+        nome: 'IMA-B',
+        cor: CORES.imab,
+        benchmark: false,
+        nominal: imabAlinhado.alinhada.map((p) => p.valor),
+        diaReal: datasCalendario.map((d) => datasImabReais.has(d)),
+        real: imabRealMensal.map((p) => p.valor),
+      },
+      {
+        nome: 'Ibovespa',
+        cor: CORES.ibov,
+        benchmark: false,
+        nominal: ibovAlinhado.alinhada.map((p) => p.valor),
+        diaReal: datasCalendario.map((d) => datasIbovReais.has(d)),
+        real: ibovRealMensal.map((p) => p.valor),
+      },
+    ],
+    resumo,
+  });
+
+  console.log(`[analise] Gráficos, tabelas e dashboard (${caminhoDashboard}) gerados em ${pastaOutput}`);
   console.log('');
   console.log(tabelasMd);
 

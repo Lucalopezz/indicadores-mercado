@@ -3,4 +3,6 @@ node_modules/
 dist/
 .env
 *.log
+output/dashboard.html
+output/echarts.min.js
 

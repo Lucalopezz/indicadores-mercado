@@ -78,10 +78,10 @@ Ao escolher uma janela (ex.: `2022-01-01` até o fim):
 
 ## 5. Critérios de pronto
 
-- [ ] `npm run analise` gera `output/dashboard.html` sem erro e sem afetar os 3 PNGs existentes.
-- [ ] Dashboard abre localmente no navegador com os 3 gráficos interativos (`dataZoom` + tooltip sincronizado por data), cards e tabelas.
-- [ ] Trocar o filtro de período renormaliza as curvas para Base 100 e atualiza corretamente retorno, volatilidade e drawdown.
-- [ ] `npm run typecheck` e `npm test` passam sem erros.
+- [x] `npm run analise` gera `output/dashboard.html` sem erro e sem afetar os 3 PNGs existentes.
+- [x] Dashboard abre localmente no navegador com os 3 gráficos interativos (`dataZoom` + tooltip sincronizado por data), cards e tabelas.
+- [x] Trocar o filtro de período renormaliza as curvas para Base 100 e atualiza corretamente retorno, volatilidade e drawdown.
+- [x] `npm run typecheck` e `npm test` passam sem erros.
 - [ ] Commit limpo sugerido:
   - `feat: adiciona geração de dashboard HTML interativo com ECharts em output`
 
