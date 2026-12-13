@@ -1,32 +1,32 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import * as echarts from 'echarts';
-import type { EChartsOption } from 'echarts';
-import sharp from 'sharp';
-import { abrirBanco, CAMINHO_BANCO_PADRAO } from './armazenamento.js';
-import { salvarDashboard } from './dashboard.js';
-import type { Cotacao, MetricasRiscoRetorno } from './types.js';
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as echarts from "echarts";
+import type { EChartsOption } from "echarts";
+import sharp from "sharp";
+import { abrirBanco, CAMINHO_BANCO_PADRAO } from "./armazenamento.js";
+import { salvarDashboard } from "./dashboard.js";
+import type { Cotacao, MetricasRiscoRetorno } from "./types.js";
 
-export const PASTA_OUTPUT_PADRAO = path.resolve(process.cwd(), 'output');
-export const DATA_INICIO_ANALISE_PADRAO = '2019-01-01';
+export const PASTA_OUTPUT_PADRAO = path.resolve(process.cwd(), "output");
+export const DATA_INICIO_ANALISE_PADRAO = "2019-01-01";
 
 const DIAS_UTEIS_ANO = 252;
 const SPREAD_BENCHMARK_ANUAL = 0.02;
 const LARGURA_GRAFICO = 1280;
 const ALTURA_GRAFICO = 680;
-const FONTE_GRAFICO = 'Arial, Helvetica, sans-serif';
+const FONTE_GRAFICO = "Arial, Helvetica, sans-serif";
 
 const CORES = {
-  cdi: '#0072B2',
-  imab: '#009E73',
-  ibov: '#D55E00',
-  usd: '#7c3aed',
-  cdiMais2: '#64748b',
-  textoPrincipal: '#0f172a',
-  textoSecundario: '#475569',
-  grade: '#e2e8f0',
-  referencia: '#94a3b8',
+  cdi: "#0072B2",
+  imab: "#009E73",
+  ibov: "#D55E00",
+  usd: "#7c3aed",
+  cdiMais2: "#64748b",
+  textoPrincipal: "#0f172a",
+  textoSecundario: "#475569",
+  grade: "#e2e8f0",
+  referencia: "#94a3b8",
 } as const;
 
 export interface ResultadoDrawdown {
@@ -64,7 +64,7 @@ export interface OpcoesAnalise {
 export function calcularBase100Nivel(serie: readonly Cotacao[]): Cotacao[] {
   const primeiro = serie[0];
   if (primeiro === undefined) {
-    throw new Error('Não é possível calcular Base 100 para uma série vazia.');
+    throw new Error("Não é possível calcular Base 100 para uma série vazia.");
   }
   if (!Number.isFinite(primeiro.valor) || primeiro.valor <= 0) {
     throw new Error(
@@ -89,12 +89,16 @@ export function calcularBase100TaxaPercentual(
 ): Cotacao[] {
   const primeiro = serie[0];
   if (primeiro === undefined) {
-    throw new Error('Não é possível compor Base 100 para uma série de taxas vazia.');
+    throw new Error(
+      "Não é possível compor Base 100 para uma série de taxas vazia.",
+    );
   }
 
   // Spread anual convertido para taxa diária equivalente (convenção brasileira de 252 dias úteis)
   const spreadDiario =
-    spreadAnualDecimal === 0 ? 0 : Math.pow(1 + spreadAnualDecimal, 1 / DIAS_UTEIS_ANO) - 1;
+    spreadAnualDecimal === 0
+      ? 0
+      : Math.pow(1 + spreadAnualDecimal, 1 / DIAS_UTEIS_ANO) - 1;
 
   // O primeiro dia útil da janela representa a entrada no fechamento em 100,00,
   // mantendo equivalência exata com índices de nível (IMA-B e Ibovespa)
@@ -123,7 +127,11 @@ export function calcularRetornoRealFisher(
   inflacaoDecimal: number,
 ): number {
   const divisor = 1 + inflacaoDecimal;
-  if (!Number.isFinite(retornoNominalDecimal) || !Number.isFinite(divisor) || divisor <= 0) {
+  if (
+    !Number.isFinite(retornoNominalDecimal) ||
+    !Number.isFinite(divisor) ||
+    divisor <= 0
+  ) {
     throw new Error(
       `Parâmetros inválidos na Equação de Fisher: nominal=${String(retornoNominalDecimal)}, inflacao=${String(inflacaoDecimal)}.`,
     );
@@ -173,7 +181,9 @@ export function calcularVolatilidadeAnualizada(
  * Calcula a série diária de drawdown ("underwater") em decimal (`<= 0`, ex.: `-0.25` para -25%),
  * medindo em cada data a queda percentual relativa ao maior pico observado até aquele momento.
  */
-export function calcularSerieDrawdown(serieIndice: readonly Cotacao[]): Cotacao[] {
+export function calcularSerieDrawdown(
+  serieIndice: readonly Cotacao[],
+): Cotacao[] {
   const primeiro = serieIndice[0];
   if (primeiro === undefined) {
     return [];
@@ -193,10 +203,14 @@ export function calcularSerieDrawdown(serieIndice: readonly Cotacao[]): Cotacao[
  * Calcula o drawdown máximo (maior queda percentual do pico ao vale) em formato decimal (`<= 0`),
  * acompanhado das datas exatas do pico anterior e do vale correspondente.
  */
-export function calcularDrawdownMaximo(serieIndice: readonly Cotacao[]): ResultadoDrawdown {
+export function calcularDrawdownMaximo(
+  serieIndice: readonly Cotacao[],
+): ResultadoDrawdown {
   const primeiro = serieIndice[0];
   if (primeiro === undefined) {
-    throw new Error('Não é possível calcular drawdown máximo para série vazia.');
+    throw new Error(
+      "Não é possível calcular drawdown máximo para série vazia.",
+    );
   }
 
   let picoValor = primeiro.valor;
@@ -267,7 +281,7 @@ export function construirBase100RealMensal(
 ): Cotacao[] {
   const primeiro = serieNominalBase100[0];
   if (primeiro === undefined) {
-    throw new Error('Série nominal vazia ao construir Base 100 real.');
+    throw new Error("Série nominal vazia ao construir Base 100 real.");
   }
 
   // Mapeia cada mês (YYYY-MM) para a última observação disponível do ativo naquele mês
@@ -294,7 +308,10 @@ export function construirBase100RealMensal(
     fatorIpca *= 1 + pontoIpca.valor / 100;
     const retornoNominal = fechamento.valor / 100 - 1;
     const inflacaoAcumulada = fatorIpca - 1;
-    const retornoReal = calcularRetornoRealFisher(retornoNominal, inflacaoAcumulada);
+    const retornoReal = calcularRetornoRealFisher(
+      retornoNominal,
+      inflacaoAcumulada,
+    );
 
     serieReal.push({
       data: fechamento.data,
@@ -360,8 +377,8 @@ export function calcularRetornosAnuaisIpca(
   }
 
   const retornos: Record<string, number> = {};
-  for (const [ano, fator] of Array.from(fatoresPorAno.entries()).sort(([a], [b]) =>
-    a.localeCompare(b),
+  for (const [ano, fator] of Array.from(fatoresPorAno.entries()).sort(
+    ([a], [b]) => a.localeCompare(b),
   )) {
     retornos[ano] = fator - 1;
   }
@@ -369,17 +386,20 @@ export function calcularRetornosAnuaisIpca(
   return retornos;
 }
 
-function formatarPercentual(valorDecimal: number | null, comSinal: boolean = true): string {
+function formatarPercentual(
+  valorDecimal: number | null,
+  comSinal: boolean = true,
+): string {
   if (valorDecimal === null) {
-    return '—';
+    return "—";
   }
   const pct = valorDecimal * 100;
-  const sinal = comSinal && pct > 0 ? '+' : '';
-  return `${sinal}${pct.toFixed(2).replace('.', ',')}%`;
+  const sinal = comSinal && pct > 0 ? "+" : "";
+  return `${sinal}${pct.toFixed(2).replace(".", ",")}%`;
 }
 
 function formatarDataPtBr(dataIso: string): string {
-  const [ano, mes, dia] = dataIso.split('-');
+  const [ano, mes, dia] = dataIso.split("-");
   if (ano === undefined || mes === undefined || dia === undefined) {
     return dataIso;
   }
@@ -387,14 +407,30 @@ function formatarDataPtBr(dataIso: string): string {
 }
 
 function formatarMesAnoCurto(dataIso: string): string {
-  const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-  const [ano, mes] = dataIso.split('-');
+  const meses = [
+    "Jan",
+    "Fev",
+    "Mar",
+    "Abr",
+    "Mai",
+    "Jun",
+    "Jul",
+    "Ago",
+    "Set",
+    "Out",
+    "Nov",
+    "Dez",
+  ];
+  const [ano, mes] = dataIso.split("-");
   const idxMes = Number(mes) - 1;
-  const nomeMes = meses[idxMes] ?? mes ?? '';
-  return `${nomeMes}/${ano ?? ''}`;
+  const nomeMes = meses[idxMes] ?? mes ?? "";
+  return `${nomeMes}/${ano ?? ""}`;
 }
 
-function encontrarDataMaisProxima(datas: readonly string[], alvo: string): string | null {
+function encontrarDataMaisProxima(
+  datas: readonly string[],
+  alvo: string,
+): string | null {
   let escolhida: string | null = null;
   for (const data of datas) {
     if (data >= alvo) {
@@ -410,7 +446,7 @@ async function renderizarGraficoPng(
   caminhoDestino: string,
 ): Promise<void> {
   const chart = echarts.init(null, null, {
-    renderer: 'svg',
+    renderer: "svg",
     ssr: true,
     width: LARGURA_GRAFICO,
     height: ALTURA_GRAFICO,
@@ -419,7 +455,7 @@ async function renderizarGraficoPng(
   try {
     chart.setOption({
       animation: false,
-      backgroundColor: '#ffffff',
+      backgroundColor: "#ffffff",
       textStyle: {
         fontFamily: FONTE_GRAFICO,
         color: CORES.textoPrincipal,
@@ -429,7 +465,9 @@ async function renderizarGraficoPng(
 
     const svg = chart.renderToSVGString();
     fs.mkdirSync(path.dirname(caminhoDestino), { recursive: true });
-    await sharp(Buffer.from(svg, 'utf8')).png({ compressionLevel: 9 }).toFile(caminhoDestino);
+    await sharp(Buffer.from(svg, "utf8"))
+      .png({ compressionLevel: 9 })
+      .toFile(caminhoDestino);
   } finally {
     chart.dispose();
   }
@@ -448,67 +486,68 @@ function criarOpcaoGraficoBase100(params: {
   mostrarLinhaBase100: boolean;
   notaRodape: string;
 }): EChartsOption {
-  const dataCovid = encontrarDataMaisProxima(params.datas, '2020-03-23');
-  const dataAltaSelic = encontrarDataMaisProxima(params.datas, '2021-03-17');
+  const dataCovid = encontrarDataMaisProxima(params.datas, "2020-03-23");
+  const dataAltaSelic = encontrarDataMaisProxima(params.datas, "2021-03-17");
 
   const linhasEventos: Array<Record<string, unknown>> = [];
   if (dataCovid !== null) {
     linhasEventos.push({
       xAxis: dataCovid,
-      name: 'COVID-19',
+      name: "COVID-19",
       label: {
-        formatter: 'Mar/2020\nCOVID-19',
-        position: 'insideEndTop',
+        formatter: "Mar/2020\nCOVID-19",
+        position: "insideEndTop",
         rotate: 0,
-        align: 'left',
+        align: "left",
         distance: [6, 4],
         color: CORES.textoSecundario,
         fontSize: 11,
         fontFamily: FONTE_GRAFICO,
       },
-      lineStyle: { color: '#cbd5e1', type: 'dashed', width: 1.2 },
+      lineStyle: { color: "#cbd5e1", type: "dashed", width: 1.2 },
     });
   }
   if (dataAltaSelic !== null) {
     linhasEventos.push({
       xAxis: dataAltaSelic,
-      name: 'Alta Selic',
+      name: "Alta Selic",
       label: {
-        formatter: 'Mar/2021\nCiclo alta Selic',
-        position: 'insideEndTop',
+        formatter: "Mar/2021\nCiclo alta Selic",
+        position: "insideEndTop",
         rotate: 0,
-        align: 'left',
+        align: "left",
         distance: [6, 4],
         color: CORES.textoSecundario,
         fontSize: 11,
         fontFamily: FONTE_GRAFICO,
       },
-      lineStyle: { color: '#cbd5e1', type: 'dashed', width: 1.2 },
+      lineStyle: { color: "#cbd5e1", type: "dashed", width: 1.2 },
     });
   }
 
-  const linhasHorizontais: Array<Record<string, unknown>> = params.mostrarLinhaBase100
-    ? [
-        {
-          yAxis: 100,
-          name: 'Base 100',
-          label: {
-            formatter: 'Poder de compra inicial (100)',
-            position: 'insideEndTop',
-            distance: 4,
-            color: CORES.textoSecundario,
-            fontSize: 11,
-            fontFamily: FONTE_GRAFICO,
+  const linhasHorizontais: Array<Record<string, unknown>> =
+    params.mostrarLinhaBase100
+      ? [
+          {
+            yAxis: 100,
+            name: "Base 100",
+            label: {
+              formatter: "Poder de compra inicial (100)",
+              position: "insideEndTop",
+              distance: 4,
+              color: CORES.textoSecundario,
+              fontSize: 11,
+              fontFamily: FONTE_GRAFICO,
+            },
+            lineStyle: { color: CORES.referencia, type: "dotted", width: 1.5 },
           },
-          lineStyle: { color: CORES.referencia, type: 'dotted', width: 1.5 },
-        },
-      ]
-    : [];
+        ]
+      : [];
 
   const rotulosLegenda = params.series.map((s) => {
     const ultimo = s.valores[s.valores.length - 1] ?? 100;
     const retPct = formatarPercentual(ultimo / 100 - 1);
-    return `${s.nome}  (${ultimo.toFixed(1).replace('.', ',')} | ${retPct})`;
+    return `${s.nome}  (${ultimo.toFixed(1).replace(".", ",")} | ${retPct})`;
   });
 
   return {
@@ -519,7 +558,7 @@ function criarOpcaoGraficoBase100(params: {
       top: 20,
       textStyle: {
         fontSize: 20,
-        fontWeight: 'bold',
+        fontWeight: "bold",
         color: CORES.textoPrincipal,
         fontFamily: FONTE_GRAFICO,
       },
@@ -550,10 +589,10 @@ function criarOpcaoGraficoBase100(params: {
       bottom: 72,
     },
     xAxis: {
-      type: 'category',
+      type: "category",
       data: [...params.datas],
       boundaryGap: false,
-      axisLine: { lineStyle: { color: '#cbd5e1' } },
+      axisLine: { lineStyle: { color: "#cbd5e1" } },
       axisTick: { show: false },
       axisLabel: {
         color: CORES.textoSecundario,
@@ -564,8 +603,8 @@ function criarOpcaoGraficoBase100(params: {
       },
     },
     yAxis: {
-      type: 'value',
-      name: 'Índice (Base 100)',
+      type: "value",
+      name: "Índice (Base 100)",
       nameTextStyle: {
         color: CORES.textoSecundario,
         fontSize: 11.5,
@@ -584,7 +623,7 @@ function criarOpcaoGraficoBase100(params: {
     },
     graphic: [
       {
-        type: 'text',
+        type: "text",
         left: 56,
         bottom: 16,
         style: {
@@ -596,21 +635,21 @@ function criarOpcaoGraficoBase100(params: {
     ],
     series: params.series.map((s, idx) => ({
       name: rotulosLegenda[idx] ?? s.nome,
-      type: 'line',
+      type: "line",
       data: [...s.valores],
       showSymbol: false,
       smooth: false,
       lineStyle: {
         color: s.cor,
         width: s.tracejada === true ? 2 : 2.6,
-        type: s.tracejada === true ? 'dashed' : 'solid',
+        type: s.tracejada === true ? "dashed" : "solid",
       },
       itemStyle: { color: s.cor },
       markLine:
         idx === 0 && (linhasEventos.length > 0 || linhasHorizontais.length > 0)
           ? {
               silent: true,
-              symbol: ['none', 'none'],
+              symbol: ["none", "none"],
               data: [...linhasEventos, ...linhasHorizontais] as never,
             }
           : undefined,
@@ -629,21 +668,21 @@ function criarOpcaoGraficoDrawdown(params: {
   maxUsd: ResultadoDrawdown;
   notaRodape: string;
 }): EChartsOption {
-  const rotuloCdi = 'CDI  (máx.: 0,00%)';
+  const rotuloCdi = "CDI  (máx.: 0,00%)";
   const rotuloImab = `IMA-B  (máx.: ${formatarPercentual(params.maxImab.drawdownMaximo, false)} em ${formatarMesAnoCurto(params.maxImab.dataVale)})`;
   const rotuloIbov = `Ibovespa  (máx.: ${formatarPercentual(params.maxIbov.drawdownMaximo, false)} em ${formatarMesAnoCurto(params.maxIbov.dataVale)})`;
   const rotuloUsd = `Dólar (PTAX)  (máx.: ${formatarPercentual(params.maxUsd.drawdownMaximo, false)} em ${formatarMesAnoCurto(params.maxUsd.dataVale)})`;
 
   return {
     title: {
-      text: 'Drawdown histórico diário — queda acumulada em relação ao pico anterior',
+      text: "Drawdown histórico diário — queda acumulada em relação ao pico anterior",
       subtext:
-        'Visualização de risco de cauda: compara o tamanho e a duração das quedas de cada classe de ativo',
+        "Visualização de risco de cauda: compara o tamanho e a duração das quedas de cada classe de ativo",
       left: 56,
       top: 20,
       textStyle: {
         fontSize: 20,
-        fontWeight: 'bold',
+        fontWeight: "bold",
         color: CORES.textoPrincipal,
         fontFamily: FONTE_GRAFICO,
       },
@@ -674,10 +713,10 @@ function criarOpcaoGraficoDrawdown(params: {
       bottom: 72,
     },
     xAxis: {
-      type: 'category',
+      type: "category",
       data: [...params.datas],
       boundaryGap: false,
-      axisLine: { lineStyle: { color: '#cbd5e1' } },
+      axisLine: { lineStyle: { color: "#cbd5e1" } },
       axisTick: { show: false },
       axisLabel: {
         color: CORES.textoSecundario,
@@ -688,10 +727,10 @@ function criarOpcaoGraficoDrawdown(params: {
       },
     },
     yAxis: {
-      type: 'value',
+      type: "value",
       max: 0,
       min: -55,
-      name: 'Queda do pico (%)',
+      name: "Queda do pico (%)",
       nameTextStyle: {
         color: CORES.textoSecundario,
         fontSize: 11.5,
@@ -702,13 +741,13 @@ function criarOpcaoGraficoDrawdown(params: {
         color: CORES.textoSecundario,
         fontSize: 11.5,
         fontFamily: FONTE_GRAFICO,
-        formatter: '{value}%',
+        formatter: "{value}%",
       },
       splitLine: { lineStyle: { color: CORES.grade } },
     },
     graphic: [
       {
-        type: 'text',
+        type: "text",
         left: 56,
         bottom: 16,
         style: {
@@ -721,7 +760,7 @@ function criarOpcaoGraficoDrawdown(params: {
     series: [
       {
         name: rotuloCdi,
-        type: 'line',
+        type: "line",
         data: params.ddCdi.map((v) => Number((v * 100).toFixed(4))),
         showSymbol: false,
         lineStyle: { color: CORES.cdi, width: 2 },
@@ -729,88 +768,90 @@ function criarOpcaoGraficoDrawdown(params: {
       },
       {
         name: rotuloImab,
-        type: 'line',
+        type: "line",
         data: params.ddImab.map((v) => Number((v * 100).toFixed(4))),
         showSymbol: false,
         lineStyle: { color: CORES.imab, width: 2.2 },
         itemStyle: { color: CORES.imab },
-        areaStyle: { color: 'rgba(0, 158, 115, 0.14)' },
+        areaStyle: { color: "rgba(0, 158, 115, 0.14)" },
       },
       {
         name: rotuloIbov,
-        type: 'line',
+        type: "line",
         data: params.ddIbov.map((v) => Number((v * 100).toFixed(4))),
         showSymbol: false,
         lineStyle: { color: CORES.ibov, width: 2.2 },
         itemStyle: { color: CORES.ibov },
-        areaStyle: { color: 'rgba(213, 94, 0, 0.14)' },
+        areaStyle: { color: "rgba(213, 94, 0, 0.14)" },
       },
       {
         name: rotuloUsd,
-        type: 'line',
+        type: "line",
         data: params.ddUsd.map((v) => Number((v * 100).toFixed(4))),
         showSymbol: false,
         lineStyle: { color: CORES.usd, width: 2 },
         itemStyle: { color: CORES.usd },
-        areaStyle: { color: 'rgba(124, 58, 237, 0.10)' },
+        areaStyle: { color: "rgba(124, 58, 237, 0.10)" },
       },
     ],
   };
 }
 
 function gerarMarkdownTabelas(resumo: ResumoAnalise): string {
-  const ultimoAno = resumo.anos[resumo.anos.length - 1] ?? '';
+  const ultimoAno = resumo.anos[resumo.anos.length - 1] ?? "";
   const cabecalhoAnos = resumo.anos
     .map((ano) => (ano === ultimoAno ? `${ano}*` : ano))
-    .join(' | ');
-  const separadorAnos = resumo.anos.map(() => '---:').join(' | ');
+    .join(" | ");
+  const separadorAnos = resumo.anos.map(() => "---:").join(" | ");
 
   const linhasAnuais: string[] = [
-    '## Retorno nominal por ano-calendário',
-    '',
+    "## Retorno nominal por ano-calendário",
+    "",
     `| Indicador | ${cabecalhoAnos} | Acumulado nominal |`,
     `| :--- | ${separadorAnos} | ---: |`,
   ];
 
   const ordemAnual = [
-    'CDI',
-    'CDI + 2% a.a.',
-    'IMA-B',
-    'Ibovespa',
-    'Dólar (PTAX)',
-    'IPCA (inflação)',
+    "CDI",
+    "CDI + 2% a.a.",
+    "IMA-B",
+    "Ibovespa",
+    "Dólar (PTAX)",
+    "IPCA (inflação)",
   ];
   for (const nome of ordemAnual) {
     const porAno = resumo.retornosAnuais[nome] ?? {};
     const colunas = resumo.anos
       .map((ano) => formatarPercentual(porAno[ano] ?? null))
-      .join(' | ');
+      .join(" | ");
 
     let acumuladoStr: string;
-    if (nome === 'IPCA (inflação)') {
+    if (nome === "IPCA (inflação)") {
       acumuladoStr = `${formatarPercentual(resumo.ipcaAcumuladoPeriodoReal)}*`;
     } else {
       const metrica = resumo.metricas.find((m) => m.indicador === nome);
-      acumuladoStr = formatarPercentual(metrica?.retornoAcumuladoNominal ?? null);
+      acumuladoStr = formatarPercentual(
+        metrica?.retornoAcumuladoNominal ?? null,
+      );
     }
 
     linhasAnuais.push(`| **${nome}** | ${colunas} | **${acumuladoStr}** |`);
   }
 
   linhasAnuais.push(
-    '',
+    "",
     `> *\\* Período parcial de ${ultimoAno}: investíveis até ${formatarDataPtBr(resumo.periodoNominal.fim)}; IPCA oficial divulgado até ${formatarMesAnoCurto(resumo.periodoReal.fim)}.*`,
-    '',
-    '## Resumo de retorno e risco (período completo)',
-    '',
-    '| Indicador | Retorno nominal | Retorno real (Fisher)* | Volatilidade anualizada | Drawdown máximo | Pico -> Vale |',
-    '| :--- | ---: | ---: | ---: | ---: | :--- |',
+    "",
+    "## Resumo de retorno e risco (período completo)",
+    "",
+    "| Indicador | Retorno nominal | Retorno real (Fisher)* | Volatilidade anualizada | Drawdown máximo | Pico -> Vale |",
+    "| :--- | ---: | ---: | ---: | ---: | :--- |",
   );
 
   for (const m of resumo.metricas) {
     const picoVale =
       m.drawdownMaximo === 0
-        ? 'Sem queda nominal'
+        ? "Sem queda nominal"
         : `${formatarDataPtBr(m.dataPicoDrawdown)} -> ${formatarDataPtBr(m.dataValeDrawdown)}`;
 
     linhasAnuais.push(
@@ -819,12 +860,12 @@ function gerarMarkdownTabelas(resumo: ResumoAnalise): string {
   }
 
   linhasAnuais.push(
-    '',
+    "",
     `> *\\* Retorno nominal, volatilidade e drawdown cobrem ${formatarDataPtBr(resumo.periodoNominal.inicio)} a ${formatarDataPtBr(resumo.periodoNominal.fim)} (${resumo.periodoNominal.diasUteisCalendario} dias úteis BCB/ANBIMA; ${resumo.forwardFillIbovDias} dias com forward-fill no Ibovespa apenas para alinhamento visual do gráfico diário). Retorno real pela Equação de Fisher cobre ${formatarDataPtBr(resumo.periodoReal.inicio)} a ${formatarDataPtBr(resumo.periodoReal.fim)} (${resumo.periodoReal.mesesIpca} meses de IPCA acumulado: ${formatarPercentual(resumo.ipcaAcumuladoPeriodoReal)}).*`,
-    '',
+    "",
   );
 
-  return linhasAnuais.join('\n');
+  return linhasAnuais.join("\n");
 }
 
 /**
@@ -832,12 +873,16 @@ function gerarMarkdownTabelas(resumo: ResumoAnalise): string {
  * pela Equação de Fisher, volatilidade anualizada, drawdown máximo e tabela anual) e gera os
  * gráficos PNG + resumo JSON/Markdown na pasta `output/`.
  */
-export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise> {
+export async function execAnalise(
+  opcoes?: OpcoesAnalise,
+): Promise<ResumoAnalise> {
   const caminhoBanco = opcoes?.caminhoBanco ?? CAMINHO_BANCO_PADRAO;
   const pastaOutput = opcoes?.pastaOutput ?? PASTA_OUTPUT_PADRAO;
   const dataInicioFiltro = opcoes?.dataInicio ?? DATA_INICIO_ANALISE_PADRAO;
 
-  console.log(`[analise] Lendo séries históricas do SQLite a partir de ${dataInicioFiltro}...`);
+  console.log(
+    `[analise] Lendo séries históricas do SQLite a partir de ${dataInicioFiltro}...`,
+  );
 
   const banco = await abrirBanco(caminhoBanco);
   let cdiBruto: Cotacao[];
@@ -847,11 +892,11 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
   let usdBruto: Cotacao[];
 
   try {
-    cdiBruto = banco.buscarCotacoes('CDI', dataInicioFiltro);
-    ipcaBruto = banco.buscarCotacoes('IPCA', dataInicioFiltro);
-    imabBruto = banco.buscarCotacoes('IMA-B', dataInicioFiltro);
-    ibovBruto = banco.buscarCotacoes('IBOV', dataInicioFiltro);
-    usdBruto = banco.buscarCotacoes('USD', dataInicioFiltro);
+    cdiBruto = banco.buscarCotacoes("CDI", dataInicioFiltro);
+    ipcaBruto = banco.buscarCotacoes("IPCA", dataInicioFiltro);
+    imabBruto = banco.buscarCotacoes("IMA-B", dataInicioFiltro);
+    ibovBruto = banco.buscarCotacoes("IBOV", dataInicioFiltro);
+    usdBruto = banco.buscarCotacoes("USD", dataInicioFiltro);
   } finally {
     banco.fechar();
   }
@@ -864,34 +909,45 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     usdBruto.length === 0
   ) {
     throw new Error(
-      'Banco incompleto para análise. Execute `npm run coleta:api` e `npm run coleta:scraping` antes de rodar `npm run analise`.',
+      "Banco incompleto para análise. Execute `npm run coleta:api` e `npm run coleta:scraping` antes de rodar `npm run analise`.",
     );
   }
 
   // Determina a janela comum dos investíveis diários
   const dataInicioComum = [
-    cdiBruto[0]?.data ?? '',
-    imabBruto[0]?.data ?? '',
-    ibovBruto[0]?.data ?? '',
-    usdBruto[0]?.data ?? '',
+    cdiBruto[0]?.data ?? "",
+    imabBruto[0]?.data ?? "",
+    ibovBruto[0]?.data ?? "",
+    usdBruto[0]?.data ?? "",
   ].sort()[3]!;
 
   const dataFimComum = [
-    cdiBruto[cdiBruto.length - 1]?.data ?? '',
-    imabBruto[imabBruto.length - 1]?.data ?? '',
-    ibovBruto[ibovBruto.length - 1]?.data ?? '',
-    usdBruto[usdBruto.length - 1]?.data ?? '',
+    cdiBruto[cdiBruto.length - 1]?.data ?? "",
+    imabBruto[imabBruto.length - 1]?.data ?? "",
+    ibovBruto[ibovBruto.length - 1]?.data ?? "",
+    usdBruto[usdBruto.length - 1]?.data ?? "",
   ].sort()[0]!;
 
-  const cdiJanela = cdiBruto.filter((p) => p.data >= dataInicioComum && p.data <= dataFimComum);
-  const imabJanela = imabBruto.filter((p) => p.data >= dataInicioComum && p.data <= dataFimComum);
-  const ibovJanela = ibovBruto.filter((p) => p.data >= dataInicioComum && p.data <= dataFimComum);
-  const usdJanela = usdBruto.filter((p) => p.data >= dataInicioComum && p.data <= dataFimComum);
+  const cdiJanela = cdiBruto.filter(
+    (p) => p.data >= dataInicioComum && p.data <= dataFimComum,
+  );
+  const imabJanela = imabBruto.filter(
+    (p) => p.data >= dataInicioComum && p.data <= dataFimComum,
+  );
+  const ibovJanela = ibovBruto.filter(
+    (p) => p.data >= dataInicioComum && p.data <= dataFimComum,
+  );
+  const usdJanela = usdBruto.filter(
+    (p) => p.data >= dataInicioComum && p.data <= dataFimComum,
+  );
 
   // Calcula índices acumulados no calendário oficial de cada ativo (evita perder dias de juros do CDI
   // ou distorcer a volatilidade do Ibovespa com zeros artificiais em feriados locais da B3)
   const cdiBase100 = calcularBase100TaxaPercentual(cdiJanela);
-  const cdiMais2Base100 = calcularBase100TaxaPercentual(cdiJanela, SPREAD_BENCHMARK_ANUAL);
+  const cdiMais2Base100 = calcularBase100TaxaPercentual(
+    cdiJanela,
+    SPREAD_BENCHMARK_ANUAL,
+  );
   const imabBase100 = calcularBase100Nivel(imabJanela);
   const ibovBase100 = calcularBase100Nivel(ibovJanela);
   const usdBase100 = calcularBase100Nivel(usdJanela);
@@ -903,17 +959,31 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
 
   // Curvas reais mensais pela Equação de Fisher (IPCA apenas deflaciona; não entra no gráfico nominal)
   const cdiRealMensal = construirBase100RealMensal(cdiBase100, ipcaBruto);
-  const cdiMais2RealMensal = construirBase100RealMensal(cdiMais2Base100, ipcaBruto);
-  const imabRealMensal = construirBase100RealMensal(imabAlinhado.alinhada, ipcaBruto);
-  const ibovRealMensal = construirBase100RealMensal(ibovAlinhado.alinhada, ipcaBruto);
-  const usdRealMensal = construirBase100RealMensal(usdAlinhado.alinhada, ipcaBruto);
+  const cdiMais2RealMensal = construirBase100RealMensal(
+    cdiMais2Base100,
+    ipcaBruto,
+  );
+  const imabRealMensal = construirBase100RealMensal(
+    imabAlinhado.alinhada,
+    ipcaBruto,
+  );
+  const ibovRealMensal = construirBase100RealMensal(
+    ibovAlinhado.alinhada,
+    ipcaBruto,
+  );
+  const usdRealMensal = construirBase100RealMensal(
+    usdAlinhado.alinhada,
+    ipcaBruto,
+  );
 
-  const dataFimReal = cdiRealMensal[cdiRealMensal.length - 1]?.data ?? dataFimComum;
+  const dataFimReal =
+    cdiRealMensal[cdiRealMensal.length - 1]?.data ?? dataFimComum;
   const mesInicioReal = dataInicioComum.slice(0, 7);
   const mesFimReal = dataFimReal.slice(0, 7);
 
   const ipcaMesesPeriodo = ipcaBruto.filter(
-    (p) => p.data.slice(0, 7) >= mesInicioReal && p.data.slice(0, 7) <= mesFimReal,
+    (p) =>
+      p.data.slice(0, 7) >= mesInicioReal && p.data.slice(0, 7) <= mesFimReal,
   );
   const ipcaAcumuladoPeriodoReal =
     ipcaMesesPeriodo.reduce((fator, p) => fator * (1 + p.valor / 100), 1) - 1;
@@ -924,15 +994,18 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     serieNominalPropria: readonly Cotacao[],
     serieRealMensal: readonly Cotacao[],
   ): MetricasRiscoRetorno => {
-    const ultimoNominal = serieNominalPropria[serieNominalPropria.length - 1]?.valor ?? 100;
-    const ultimoReal = serieRealMensal[serieRealMensal.length - 1]?.valor ?? 100;
+    const ultimoNominal =
+      serieNominalPropria[serieNominalPropria.length - 1]?.valor ?? 100;
+    const ultimoReal =
+      serieRealMensal[serieRealMensal.length - 1]?.valor ?? 100;
     const dd = calcularDrawdownMaximo(serieNominalPropria);
 
     return {
       indicador,
       retornoAcumuladoNominal: ultimoNominal / 100 - 1,
       retornoAcumuladoReal: ultimoReal / 100 - 1,
-      volatilidadeAnualizada: calcularVolatilidadeAnualizada(serieNominalPropria),
+      volatilidadeAnualizada:
+        calcularVolatilidadeAnualizada(serieNominalPropria),
       drawdownMaximo: dd.drawdownMaximo,
       dataPicoDrawdown: dd.dataPico,
       dataValeDrawdown: dd.dataVale,
@@ -940,11 +1013,11 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
   };
 
   const metricas: MetricasRiscoRetorno[] = [
-    montarMetrica('CDI', cdiBase100, cdiRealMensal),
-    montarMetrica('CDI + 2% a.a.', cdiMais2Base100, cdiMais2RealMensal),
-    montarMetrica('IMA-B', imabBase100, imabRealMensal),
-    montarMetrica('Ibovespa', ibovBase100, ibovRealMensal),
-    montarMetrica('Dólar (PTAX)', usdBase100, usdRealMensal),
+    montarMetrica("CDI", cdiBase100, cdiRealMensal),
+    montarMetrica("CDI + 2% a.a.", cdiMais2Base100, cdiMais2RealMensal),
+    montarMetrica("IMA-B", imabBase100, imabRealMensal),
+    montarMetrica("Ibovespa", ibovBase100, ibovRealMensal),
+    montarMetrica("Dólar (PTAX)", usdBase100, usdRealMensal),
   ];
 
   // Retornos por ano-calendário
@@ -953,10 +1026,16 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
   const retornosImabAnual = calcularRetornosAnuaisIndice(imabBase100);
   const retornosIbovAnual = calcularRetornosAnuaisIndice(ibovBase100);
   const retornosUsdAnual = calcularRetornosAnuaisIndice(usdBase100);
-  const retornosIpcaAnual = calcularRetornosAnuaisIpca(ipcaBruto, mesInicioReal, mesFimReal);
+  const retornosIpcaAnual = calcularRetornosAnuaisIpca(
+    ipcaBruto,
+    mesInicioReal,
+    mesFimReal,
+  );
 
   const anos = Object.keys(retornosCdiAnual).sort();
-  const mapearAnos = (origem: Record<string, number>): Record<string, number | null> => {
+  const mapearAnos = (
+    origem: Record<string, number>,
+  ): Record<string, number | null> => {
     const saida: Record<string, number | null> = {};
     for (const ano of anos) {
       saida[ano] = origem[ano] ?? null;
@@ -981,11 +1060,11 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     metricas,
     retornosAnuais: {
       CDI: mapearAnos(retornosCdiAnual),
-      'CDI + 2% a.a.': mapearAnos(retornosCdiMais2Anual),
-      'IMA-B': mapearAnos(retornosImabAnual),
+      "CDI + 2% a.a.": mapearAnos(retornosCdiMais2Anual),
+      "IMA-B": mapearAnos(retornosImabAnual),
       Ibovespa: mapearAnos(retornosIbovAnual),
-      'Dólar (PTAX)': mapearAnos(retornosUsdAnual),
-      'IPCA (inflação)': mapearAnos(retornosIpcaAnual),
+      "Dólar (PTAX)": mapearAnos(retornosUsdAnual),
+      "IPCA (inflação)": mapearAnos(retornosIpcaAnual),
     },
     anos,
   };
@@ -1000,28 +1079,32 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     criarOpcaoGraficoBase100({
       titulo: `Retorno acumulado nominal — Base 100 (${periodoNominalRotulo})`,
       subtitulo:
-        'Indicadores investíveis em base diária (IPCA excluído por não ser ativo investível; inclui benchmark CDI + 2% a.a.)',
+        "Indicadores investíveis em base diária (IPCA excluído por não ser ativo investível; inclui benchmark CDI + 2% a.a.)",
       datas: datasCalendario,
       series: [
-        { nome: 'CDI', cor: CORES.cdi, valores: cdiBase100.map((p) => Number(p.valor.toFixed(2))) },
         {
-          nome: 'CDI + 2% a.a.',
+          nome: "CDI",
+          cor: CORES.cdi,
+          valores: cdiBase100.map((p) => Number(p.valor.toFixed(2))),
+        },
+        {
+          nome: "CDI + 2% a.a.",
           cor: CORES.cdiMais2,
           valores: cdiMais2Base100.map((p) => Number(p.valor.toFixed(2))),
           tracejada: true,
         },
         {
-          nome: 'IMA-B',
+          nome: "IMA-B",
           cor: CORES.imab,
           valores: imabAlinhado.alinhada.map((p) => Number(p.valor.toFixed(2))),
         },
         {
-          nome: 'Ibovespa',
+          nome: "Ibovespa",
           cor: CORES.ibov,
           valores: ibovAlinhado.alinhada.map((p) => Number(p.valor.toFixed(2))),
         },
         {
-          nome: 'Dólar (PTAX)',
+          nome: "Dólar (PTAX)",
           cor: CORES.usd,
           valores: usdAlinhado.alinhada.map((p) => Number(p.valor.toFixed(2))),
         },
@@ -1029,39 +1112,39 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
       mostrarLinhaBase100: false,
       notaRodape: `Fontes: BCB (SGS CDI 12 e Olinda PTAX), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). Calendário BCB/ANBIMA (${datasCalendario.length} d.u.; ${ibovAlinhado.diasPreenchidos} dias com forward-fill no Ibovespa).`,
     }),
-    path.join(pastaOutput, 'retorno_nominal_base100.png'),
+    path.join(pastaOutput, "retorno_nominal_base100.png"),
   );
 
   await renderizarGraficoPng(
     criarOpcaoGraficoBase100({
       titulo: `Retorno acumulado real (descontando IPCA) — Base 100 (${periodoRealRotulo})`,
       subtitulo:
-        'Ganho real de poder de compra pela Equação de Fisher: (1 + r_nominal) / (1 + IPCA) - 1, em fechamentos mensais',
+        "Ganho real de poder de compra pela Equação de Fisher: (1 + r_nominal) / (1 + IPCA) - 1, em fechamentos mensais",
       datas: cdiRealMensal.map((p) => p.data),
       series: [
         {
-          nome: 'CDI',
+          nome: "CDI",
           cor: CORES.cdi,
           valores: cdiRealMensal.map((p) => Number(p.valor.toFixed(2))),
         },
         {
-          nome: 'CDI + 2% a.a.',
+          nome: "CDI + 2% a.a.",
           cor: CORES.cdiMais2,
           valores: cdiMais2RealMensal.map((p) => Number(p.valor.toFixed(2))),
           tracejada: true,
         },
         {
-          nome: 'IMA-B',
+          nome: "IMA-B",
           cor: CORES.imab,
           valores: imabRealMensal.map((p) => Number(p.valor.toFixed(2))),
         },
         {
-          nome: 'Ibovespa',
+          nome: "Ibovespa",
           cor: CORES.ibov,
           valores: ibovRealMensal.map((p) => Number(p.valor.toFixed(2))),
         },
         {
-          nome: 'Dólar (PTAX)',
+          nome: "Dólar (PTAX)",
           cor: CORES.usd,
           valores: usdRealMensal.map((p) => Number(p.valor.toFixed(2))),
         },
@@ -1069,7 +1152,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
       mostrarLinhaBase100: true,
       notaRodape: `Fontes: BCB (SGS CDI 12, IPCA 433 e Olinda PTAX), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). IPCA acumulado: ${formatarPercentual(ipcaAcumuladoPeriodoReal)} (${ipcaMesesPeriodo.length} meses).`,
     }),
-    path.join(pastaOutput, 'retorno_real_base100.png'),
+    path.join(pastaOutput, "retorno_real_base100.png"),
   );
 
   const ddCdiSerie = calcularSerieDrawdown(cdiBase100);
@@ -1092,17 +1175,17 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
       maxUsd,
       notaRodape: `Fontes: BCB (SGS CDI 12 e Olinda PTAX), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP). Período: ${formatarDataPtBr(dataInicioComum)} a ${formatarDataPtBr(dataFimComum)}.`,
     }),
-    path.join(pastaOutput, 'drawdown_historico.png'),
+    path.join(pastaOutput, "drawdown_historico.png"),
   );
 
   // Grava artefatos estruturados (JSON + Markdown) e dashboard HTML interativo em output/
   const tabelasMd = gerarMarkdownTabelas(resumo);
   fs.writeFileSync(
-    path.join(pastaOutput, 'resumo_metricas.json'),
+    path.join(pastaOutput, "resumo_metricas.json"),
     `${JSON.stringify(resumo, null, 2)}\n`,
-    'utf8',
+    "utf8",
   );
-  fs.writeFileSync(path.join(pastaOutput, 'tabelas.md'), tabelasMd, 'utf8');
+  fs.writeFileSync(path.join(pastaOutput, "tabelas.md"), tabelasMd, "utf8");
 
   const datasImabReais = new Set(imabBase100.map((p) => p.data));
   const datasIbovReais = new Set(ibovBase100.map((p) => p.data));
@@ -1116,7 +1199,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     ipcaMensal: ipcaMesesPeriodo,
     series: [
       {
-        nome: 'CDI',
+        nome: "CDI",
         cor: CORES.cdi,
         benchmark: false,
         nominal: cdiBase100.map((p) => p.valor),
@@ -1124,7 +1207,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
         real: cdiRealMensal.map((p) => p.valor),
       },
       {
-        nome: 'CDI + 2% a.a.',
+        nome: "CDI + 2% a.a.",
         cor: CORES.cdiMais2,
         benchmark: true,
         nominal: cdiMais2Base100.map((p) => p.valor),
@@ -1132,7 +1215,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
         real: cdiMais2RealMensal.map((p) => p.valor),
       },
       {
-        nome: 'IMA-B',
+        nome: "IMA-B",
         cor: CORES.imab,
         benchmark: false,
         nominal: imabAlinhado.alinhada.map((p) => p.valor),
@@ -1140,7 +1223,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
         real: imabRealMensal.map((p) => p.valor),
       },
       {
-        nome: 'Ibovespa',
+        nome: "Ibovespa",
         cor: CORES.ibov,
         benchmark: false,
         nominal: ibovAlinhado.alinhada.map((p) => p.valor),
@@ -1148,7 +1231,7 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
         real: ibovRealMensal.map((p) => p.valor),
       },
       {
-        nome: 'Dólar (PTAX)',
+        nome: "Dólar (PTAX)",
         cor: CORES.usd,
         benchmark: false,
         nominal: usdAlinhado.alinhada.map((p) => p.valor),
@@ -1159,8 +1242,10 @@ export async function execAnalise(opcoes?: OpcoesAnalise): Promise<ResumoAnalise
     resumo,
   });
 
-  console.log(`[analise] Gráficos, tabelas e dashboard (${caminhoDashboard}) gerados em ${pastaOutput}`);
-  console.log('');
+  console.log(
+    `[analise] Gráficos, tabelas e dashboard (${caminhoDashboard}) gerados em ${pastaOutput}`,
+  );
+  console.log("");
   console.log(tabelasMd);
 
   return resumo;
@@ -1172,7 +1257,7 @@ const isMain =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   execAnalise().catch((erro: unknown) => {
-    console.error('Erro na análise financeira:', erro);
+    console.error("Erro na análise financeira:", erro);
     process.exitCode = 1;
   });
 }

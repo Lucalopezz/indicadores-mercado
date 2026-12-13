@@ -1,76 +1,92 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard — Indicadores do mercado financeiro</title>
-  <style>
-{{CSS}}
-  </style>
-</head>
-<body>
-  <main>
-    <header>
-      <h1>CDI, IMA-B, Ibovespa e Dólar (PTAX): retorno e risco desde 2019</h1>
-      <p>
-        Fontes: BCB (SGS CDI 12, IPCA 433 e Olinda PTAX venda), ANBIMA Data (IMA-B) e Yahoo Finance (^BVSP).
-        O IPCA entra apenas como deflator, por não ser ativo investível.
-      </p>
-      <p id="info-periodo"></p>
-    </header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard — Indicadores do mercado financeiro</title>
+    <style>
+      {{CSS}}
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>CDI, IMA-B, Ibovespa e Dólar (PTAX): retorno e risco desde 2019</h1>
+        <p>
+          Fontes: BCB (SGS CDI 12, IPCA 433 e Olinda PTAX venda), ANBIMA Data
+          (IMA-B) e Yahoo Finance (^BVSP). O IPCA entra apenas como deflator,
+          por não ser ativo investível.
+        </p>
+        <p id="info-periodo"></p>
+      </header>
 
-    <nav id="filtros" aria-label="Janela de análise"></nav>
+      <nav id="filtros" aria-label="Janela de análise"></nav>
 
-    <section id="cards" class="cards" aria-label="Métricas por indicador"></section>
+      <section
+        id="cards"
+        class="cards"
+        aria-label="Métricas por indicador"
+      ></section>
 
-    <section class="painel">
-      <h2>Retorno acumulado nominal (Base 100)</h2>
-      <p class="nota" id="nota-nominal"></p>
-      <div id="grafico-nominal" class="grafico"></div>
-    </section>
+      <section class="painel">
+        <h2>Retorno acumulado nominal (Base 100)</h2>
+        <p class="nota" id="nota-nominal"></p>
+        <div id="grafico-nominal" class="grafico"></div>
+      </section>
 
-    <section class="painel">
-      <h2>Retorno acumulado real, descontando o IPCA (Base 100)</h2>
-      <p class="nota">
-        Fechamentos mensais até o último IPCA divulgado, deflacionados pela Equação de Fisher:
-        (1 + r_nominal) / (1 + IPCA) - 1.
-      </p>
-      <div id="grafico-real" class="grafico"></div>
-    </section>
+      <section class="painel">
+        <h2>Retorno acumulado real, descontando o IPCA (Base 100)</h2>
+        <p class="nota">
+          Fechamentos mensais até o último IPCA divulgado, deflacionados pela
+          Equação de Fisher: (1 + r_nominal) / (1 + IPCA) - 1.
+        </p>
+        <div id="grafico-real" class="grafico"></div>
+      </section>
 
-    <section class="painel">
-      <h2>Drawdown (queda em relação ao pico anterior)</h2>
-      <p class="nota">Calculado a partir do início da janela selecionada.</p>
-      <div id="grafico-drawdown" class="grafico"></div>
-    </section>
+      <section class="painel">
+        <h2>Drawdown (queda em relação ao pico anterior)</h2>
+        <p class="nota">Calculado a partir do início da janela selecionada.</p>
+        <div id="grafico-drawdown" class="grafico"></div>
+      </section>
 
-    <section class="painel">
-      <h2>Retorno e risco na janela selecionada</h2>
-      <p class="nota">
-        Volatilidade anualizada pelo desvio padrão amostral dos retornos diários × √252,
-        considerando apenas dias com cotação real.
-      </p>
-      <table id="tabela-risco"></table>
-    </section>
+      <section class="painel">
+        <h2>Retorno e risco na janela selecionada</h2>
+        <p class="nota">
+          Volatilidade anualizada pelo desvio padrão amostral dos retornos
+          diários × √252, considerando apenas dias com cotação real.
+        </p>
+        <table id="tabela-risco"></table>
+      </section>
 
-    <section class="painel">
-      <h2>Retorno nominal por ano-calendário</h2>
-      <p class="nota">
-        Cada ano usa como base o fechamento do último dia útil do ano anterior. * Ano parcial.
-      </p>
-      <table id="tabela-anual"></table>
-    </section>
+      <section class="painel">
+        <h2>Retorno nominal por ano-calendário</h2>
+        <p class="nota">
+          Cada ano usa como base o fechamento do último dia útil do ano
+          anterior. * Ano parcial.
+        </p>
+        <table id="tabela-anual"></table>
+      </section>
 
-    <footer id="gerado-em"></footer>
-  </main>
+      <footer id="gerado-em"></footer>
+    </main>
 
-  <script id="dados-dashboard" type="application/json">{{DADOS_JSON}}</script>
-  <script src="./{{BUNDLE_ECHARTS}}"></script>
-  <script>
-{{SCRIPT_CALCULOS}}
-  </script>
-  <script>
-{{SCRIPT_INTERFACE}}
-  </script>
-</body>
+    <script id="dados-dashboard" type="application/json">
+      {{DADOS_JSON}}
+    </script>
+    <script src="./{{BUNDLE_ECHARTS}}"></script>
+    <script>
+      {
+        {
+          SCRIPT_CALCULOS;
+        }
+      }
+    </script>
+    <script>
+      {
+        {
+          SCRIPT_INTERFACE;
+        }
+      }
+    </script>
+  </body>
 </html>

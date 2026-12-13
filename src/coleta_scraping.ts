@@ -1,12 +1,12 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { readSheet, type CellValue, type Row } from 'read-excel-file/node';
-import { abrirBanco, CAMINHO_BANCO_PADRAO } from './armazenamento.js';
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { readSheet, type CellValue, type Row } from "read-excel-file/node";
+import { abrirBanco, CAMINHO_BANCO_PADRAO } from "./armazenamento.js";
 import {
   DATA_INICIAL_PADRAO,
   determinarDataInicialColeta,
-} from './coleta_api.js';
-import type { Cotacao, IndicadorMetadata } from './types.js';
+} from "./coleta_api.js";
+import type { Cotacao, IndicadorMetadata } from "./types.js";
 import {
   aguardar,
   converterDataBrParaIso,
@@ -15,7 +15,7 @@ import {
   formatarDateUtcParaIso,
   obterDataHojeBrasilia,
   REGEX_DATA_ISO,
-} from './utils.js';
+} from "./utils.js";
 
 /**
  * URL oficial do arquivo histórico publicado pelo portal ANBIMA Data (botão "Histórico (XLS)"
@@ -24,7 +24,7 @@ import {
  * em 1 única requisição HTTP sem sobrecarregar o servidor.
  */
 export const URL_HISTORICO_IMAB_ANBIMA =
-  'https://s3-data-prd-use1-precos.s3.amazonaws.com/arquivos/indices-historico/IMAB-HISTORICO.xls';
+  "https://s3-data-prd-use1-precos.s3.amazonaws.com/arquivos/indices-historico/IMAB-HISTORICO.xls";
 
 const TIMEOUT_HTTP_MS = 25_000;
 const MAX_TENTATIVAS_HTTP = 3;
@@ -32,8 +32,9 @@ const ATRASO_BASE_RETRY_MS = 1_000;
 const LIMITE_VARIACAO_DIARIA_SANIDADE = 0.25;
 
 const HEADERS_HTTP: Readonly<Record<string, string>> = {
-  'User-Agent': 'indicadores-mercado-pipeline/1.0 (Node.js; projeto-analise-financeira)',
-  Accept: 'application/octet-stream, application/vnd.ms-excel, */*',
+  "User-Agent":
+    "indicadores-mercado-pipeline/1.0 (Node.js; projeto-analise-financeira)",
+  Accept: "application/octet-stream, application/vnd.ms-excel, */*",
 };
 
 export interface OpcoesColetaScraping {
@@ -44,14 +45,14 @@ export interface OpcoesColetaScraping {
 }
 
 function normalizarTextoCabecalho(valor: unknown): string {
-  if (typeof valor !== 'string') {
-    return '';
+  if (typeof valor !== "string") {
+    return "";
   }
   return valor
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/\s+/g, ' ')
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -60,18 +61,18 @@ function normalizarTextoCabecalho(valor: unknown): string {
  * publicadas pela ANBIMA (`"IMA-B"` e `"IMA - B"`) e rejeitando subíndices como `IMA-B 5` e `IMA-B 5+`.
  */
 export function ehIndiceImaBExato(valor: unknown): boolean {
-  if (typeof valor !== 'string') {
+  if (typeof valor !== "string") {
     return false;
   }
 
   // Normaliza apenas espaços ao redor do hífen; mantém sufixos como "5" ou "5+" separados para rejeitá-los
   const normalizado = valor
     .trim()
-    .replace(/\s*-\s*/g, '-')
-    .replace(/\s+/g, ' ')
+    .replace(/\s*-\s*/g, "-")
+    .replace(/\s+/g, " ")
     .toUpperCase();
 
-  return normalizado === 'IMA-B';
+  return normalizado === "IMA-B";
 }
 
 /**
@@ -84,12 +85,14 @@ export function converterCelulaDataPlanilha(
 ): string {
   if (celula instanceof Date) {
     if (Number.isNaN(celula.getTime())) {
-      throw new Error(`Data inválida na linha ${linhaNumero} da planilha do IMA-B.`);
+      throw new Error(
+        `Data inválida na linha ${linhaNumero} da planilha do IMA-B.`,
+      );
     }
     return formatarDateUtcParaIso(celula);
   }
 
-  if (typeof celula === 'string') {
+  if (typeof celula === "string") {
     const limpa = celula.trim();
     if (REGEX_DATA_ISO.test(limpa)) {
       return limpa;
@@ -97,7 +100,7 @@ export function converterCelulaDataPlanilha(
     return converterDataBrParaIso(limpa);
   }
 
-  if (typeof celula === 'number' && Number.isFinite(celula)) {
+  if (typeof celula === "number" && Number.isFinite(celula)) {
     // Sistema de data serial do Excel (1900): dia 0 = 1899-12-30 devido ao bug histórico de 1900-02-29
     const msUtc = Date.UTC(1899, 11, 30) + Math.trunc(celula) * 86_400_000;
     return formatarDateUtcParaIso(new Date(msUtc));
@@ -117,16 +120,20 @@ export function converterCelulaNumeroIndice(
 ): number {
   let valor: number;
 
-  if (typeof celula === 'number') {
+  if (typeof celula === "number") {
     valor = celula;
-  } else if (typeof celula === 'string') {
+  } else if (typeof celula === "string") {
     valor = converterNumeroDecimal(celula, contexto);
   } else {
-    throw new Error(`Número índice inválido em ${contexto}: ${String(celula)}.`);
+    throw new Error(
+      `Número índice inválido em ${contexto}: ${String(celula)}.`,
+    );
   }
 
   if (!Number.isFinite(valor) || valor <= 0) {
-    throw new Error(`Número índice fora de faixa positiva em ${contexto}: ${String(valor)}.`);
+    throw new Error(
+      `Número índice fora de faixa positiva em ${contexto}: ${String(valor)}.`,
+    );
   }
 
   return valor;
@@ -136,7 +143,9 @@ export function converterCelulaNumeroIndice(
  * Valida que a série do IMA-B não contém saltos diários anômalos (>25% em 1 dia útil),
  * protegendo contra erros silenciosos de parse de ponto/vírgula decimal.
  */
-export function validarContinuidadeSerieImaB(cotacoes: readonly Cotacao[]): void {
+export function validarContinuidadeSerieImaB(
+  cotacoes: readonly Cotacao[],
+): void {
   for (let i = 1; i < cotacoes.length; i += 1) {
     const anterior = cotacoes[i - 1];
     const atual = cotacoes[i];
@@ -174,9 +183,11 @@ export function parsearLinhasPlanilhaImaB(
     }
 
     const cabecalhos = linha.map(normalizarTextoCabecalho);
-    const idxIndice = cabecalhos.findIndex((c) => c === 'indice');
-    const idxData = cabecalhos.findIndex((c) => c.includes('data de referencia'));
-    const idxValor = cabecalhos.findIndex((c) => c.includes('numero indice'));
+    const idxIndice = cabecalhos.findIndex((c) => c === "indice");
+    const idxData = cabecalhos.findIndex((c) =>
+      c.includes("data de referencia"),
+    );
+    const idxValor = cabecalhos.findIndex((c) => c.includes("numero indice"));
 
     if (idxIndice !== -1 && idxData !== -1 && idxValor !== -1) {
       indiceCabecalho = i;
@@ -208,7 +219,12 @@ export function parsearLinhasPlanilhaImaB(
 
     const celulaData = linha[colData];
     const celulaValor = linha[colNumeroIndice];
-    if (celulaData === null || celulaData === undefined || celulaValor === null || celulaValor === undefined) {
+    if (
+      celulaData === null ||
+      celulaData === undefined ||
+      celulaValor === null ||
+      celulaValor === undefined
+    ) {
       continue;
     }
 
@@ -217,7 +233,10 @@ export function parsearLinhasPlanilhaImaB(
       continue;
     }
 
-    const valor = converterCelulaNumeroIndice(celulaValor, `IMA-B em ${dataIso} (linha ${i + 1})`);
+    const valor = converterCelulaNumeroIndice(
+      celulaValor,
+      `IMA-B em ${dataIso} (linha ${i + 1})`,
+    );
     mapaPorData.set(dataIso, valor);
   }
 
@@ -229,7 +248,10 @@ export function parsearLinhasPlanilhaImaB(
   return cotacoes;
 }
 
-async function baixarBufferComRetry(url: string, contexto: string): Promise<Buffer> {
+async function baixarBufferComRetry(
+  url: string,
+  contexto: string,
+): Promise<Buffer> {
   let ultimoErro: unknown;
 
   for (let tentativa = 1; tentativa <= MAX_TENTATIVAS_HTTP; tentativa += 1) {
@@ -253,7 +275,9 @@ async function baixarBufferComRetry(url: string, contexto: string): Promise<Buff
       } else {
         const arrayBuffer = await resposta.arrayBuffer();
         if (arrayBuffer.byteLength === 0) {
-          throw new Error(`Arquivo vazio recebido ao baixar ${contexto} (${url}).`);
+          throw new Error(
+            `Arquivo vazio recebido ao baixar ${contexto} (${url}).`,
+          );
         }
         return Buffer.from(arrayBuffer);
       }
@@ -261,7 +285,8 @@ async function baixarBufferComRetry(url: string, contexto: string): Promise<Buff
       ultimoErro = erro;
       const mensagem = extrairMensagemErro(erro);
       const erroDefinitivo =
-        mensagem.startsWith('Erro HTTP 4') && !mensagem.startsWith('Erro HTTP 429');
+        mensagem.startsWith("Erro HTTP 4") &&
+        !mensagem.startsWith("Erro HTTP 429");
 
       if (erroDefinitivo || tentativa === MAX_TENTATIVAS_HTTP) {
         throw erro;
@@ -285,36 +310,46 @@ export async function coletarImaBAnbima(
   dataFinal: string,
   urlArquivo: string = URL_HISTORICO_IMAB_ANBIMA,
 ): Promise<Cotacao[]> {
-  const buffer = await baixarBufferComRetry(urlArquivo, 'planilha histórica IMA-B (ANBIMA)');
+  const buffer = await baixarBufferComRetry(
+    urlArquivo,
+    "planilha histórica IMA-B (ANBIMA)",
+  );
   const linhas = await readSheet(buffer);
   return parsearLinhasPlanilhaImaB(linhas, dataInicial, dataFinal);
 }
 
-const META_BASE_IMAB: Omit<IndicadorMetadata, 'atualizadoEm'> = {
-  codigo: 'IMA-B',
-  nome: 'Índice de Mercado ANBIMA B (títulos públicos indexados ao IPCA)',
-  frequencia: 'diaria',
-  unidade: 'indice_pontos',
-  fonte: 'ANBIMA Data (IMAB-HISTORICO.xls)',
+const META_BASE_IMAB: Omit<IndicadorMetadata, "atualizadoEm"> = {
+  codigo: "IMA-B",
+  nome: "Índice de Mercado ANBIMA B (títulos públicos indexados ao IPCA)",
+  frequencia: "diaria",
+  unidade: "indice_pontos",
+  fonte: "ANBIMA Data (IMAB-HISTORICO.xls)",
 };
 
 /**
  * Orquestra a coleta sem API pronta do IMA-B na ANBIMA com atualização incremental
  * e gravação idempotente no banco SQLite local.
  */
-export async function execColetaScraping(opcoes?: OpcoesColetaScraping): Promise<void> {
+export async function execColetaScraping(
+  opcoes?: OpcoesColetaScraping,
+): Promise<void> {
   const caminhoBanco = opcoes?.caminhoBanco ?? CAMINHO_BANCO_PADRAO;
   const dataInicialPadrao = opcoes?.dataInicialPadrao ?? DATA_INICIAL_PADRAO;
   const dataFinal = opcoes?.dataFinal ?? obterDataHojeBrasilia();
   const urlArquivo = opcoes?.urlArquivo ?? URL_HISTORICO_IMAB_ANBIMA;
 
-  console.log(`[coleta_scraping] Iniciando coleta do IMA-B na ANBIMA (alvo até ${dataFinal})...`);
+  console.log(
+    `[coleta_scraping] Iniciando coleta do IMA-B na ANBIMA (alvo até ${dataFinal})...`,
+  );
 
   const banco = await abrirBanco(caminhoBanco);
 
   try {
-    const ultimaDataBanco = banco.buscarUltimaData('IMA-B');
-    const dataInicial = determinarDataInicialColeta(ultimaDataBanco, dataInicialPadrao);
+    const ultimaDataBanco = banco.buscarUltimaData("IMA-B");
+    const dataInicial = determinarDataInicialColeta(
+      ultimaDataBanco,
+      dataInicialPadrao,
+    );
     const modo =
       ultimaDataBanco === null
         ? `carga inicial desde ${dataInicial}`
@@ -327,7 +362,11 @@ export async function execColetaScraping(opcoes?: OpcoesColetaScraping): Promise
       return;
     }
 
-    const cotacoes = await coletarImaBAnbima(dataInicial, dataFinal, urlArquivo);
+    const cotacoes = await coletarImaBAnbima(
+      dataInicial,
+      dataFinal,
+      urlArquivo,
+    );
     const atualizadoEm = new Date().toISOString();
 
     banco.salvarIndicador({
@@ -335,10 +374,10 @@ export async function execColetaScraping(opcoes?: OpcoesColetaScraping): Promise
       atualizadoEm,
     });
 
-    const processados = banco.salvarCotacoes('IMA-B', cotacoes);
-    const serieCompleta = banco.buscarCotacoes('IMA-B');
-    const primeira = serieCompleta[0]?.data ?? 'N/A';
-    const ultima = serieCompleta[serieCompleta.length - 1]?.data ?? 'N/A';
+    const processados = banco.salvarCotacoes("IMA-B", cotacoes);
+    const serieCompleta = banco.buscarCotacoes("IMA-B");
+    const primeira = serieCompleta[0]?.data ?? "N/A";
+    const ultima = serieCompleta[serieCompleta.length - 1]?.data ?? "N/A";
 
     console.log(
       `[coleta_scraping] IMA-B (${modo}): ${processados} registros coletados | total no banco: ${serieCompleta.length} (${primeira} a ${ultima}).`,
@@ -354,7 +393,7 @@ const isMain =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   execColetaScraping().catch((erro: unknown) => {
-    console.error('Erro na coleta por scraping:', erro);
+    console.error("Erro na coleta por scraping:", erro);
     process.exitCode = 1;
   });
 }

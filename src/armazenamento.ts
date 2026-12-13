@@ -1,42 +1,38 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 import initSqlJs, {
   type Database,
   type SqlJsStatic,
   type SqlValue,
-} from 'sql.js';
+} from "sql.js";
 import type {
   CodigoIndicador,
   Cotacao,
   FrequenciaIndicador,
   IndicadorMetadata,
   UnidadeIndicador,
-} from './types.js';
-import { extrairMensagemErro, validarDataIso } from './utils.js';
+} from "./types.js";
+import { extrairMensagemErro, validarDataIso } from "./utils.js";
 
 // path.resolve garante caminho portável entre Linux, macOS e Windows
 export const CAMINHO_BANCO_PADRAO = path.resolve(
   process.cwd(),
-  'data',
-  'indicadores.db',
+  "data",
+  "indicadores.db",
 );
 
-const CODIGOS_INDICADOR_VALIDOS: ReadonlySet<string> = new Set<CodigoIndicador>([
-  'CDI',
-  'IPCA',
-  'IMA-B',
-  'IBOV',
-  'USD',
-]);
+const CODIGOS_INDICADOR_VALIDOS: ReadonlySet<string> = new Set<CodigoIndicador>(
+  ["CDI", "IPCA", "IMA-B", "IBOV", "USD"],
+);
 
 const FREQUENCIAS_VALIDAS: ReadonlySet<string> = new Set<FrequenciaIndicador>([
-  'diaria',
-  'mensal',
+  "diaria",
+  "mensal",
 ]);
 
 const UNIDADES_VALIDAS: ReadonlySet<string> = new Set<UnidadeIndicador>([
-  'taxa_percentual',
-  'indice_pontos',
+  "taxa_percentual",
+  "indice_pontos",
 ]);
 
 // Chave primaria composta + ON CONFLICT DO UPDATE garante que cotações duplicadas
@@ -72,15 +68,15 @@ function obterSqlJs(): Promise<SqlJsStatic> {
 }
 
 function isCodigoIndicador(valor: unknown): valor is CodigoIndicador {
-  return typeof valor === 'string' && CODIGOS_INDICADOR_VALIDOS.has(valor);
+  return typeof valor === "string" && CODIGOS_INDICADOR_VALIDOS.has(valor);
 }
 
 function isFrequenciaIndicador(valor: unknown): valor is FrequenciaIndicador {
-  return typeof valor === 'string' && FREQUENCIAS_VALIDAS.has(valor);
+  return typeof valor === "string" && FREQUENCIAS_VALIDAS.has(valor);
 }
 
 function isUnidadeIndicador(valor: unknown): valor is UnidadeIndicador {
-  return typeof valor === 'string' && UNIDADES_VALIDAS.has(valor);
+  return typeof valor === "string" && UNIDADES_VALIDAS.has(valor);
 }
 
 function validarValorNumerico(valor: number, contexto: string): void {
@@ -93,10 +89,14 @@ function validarValorNumerico(valor: number, contexto: string): void {
 
 // Converte uma linha retornada pelo SQLite em um objeto Cotacao, validando os tipos de dados
 function converterLinhaCotacao(linha: Record<string, SqlValue>): Cotacao {
-  const data = linha['data'];
-  const valor = linha['valor'];
+  const data = linha["data"];
+  const valor = linha["valor"];
 
-  if (typeof data !== 'string' || typeof valor !== 'number' || !Number.isFinite(valor)) {
+  if (
+    typeof data !== "string" ||
+    typeof valor !== "number" ||
+    !Number.isFinite(valor)
+  ) {
     throw new Error(
       `Registro corrompido na tabela cotacoes: data=${String(data)}, valor=${String(valor)}.`,
     );
@@ -106,21 +106,23 @@ function converterLinhaCotacao(linha: Record<string, SqlValue>): Cotacao {
 }
 
 // Converte uma linha retornada pelo SQLite em um objeto IndicadorMetadata, validando os tipos de dados
-function converterLinhaIndicador(linha: Record<string, SqlValue>): IndicadorMetadata {
-  const codigo = linha['codigo'];
-  const nome = linha['nome'];
-  const frequencia = linha['frequencia'];
-  const unidade = linha['unidade'];
-  const fonte = linha['fonte'];
-  const atualizadoEm = linha['atualizado_em'];
+function converterLinhaIndicador(
+  linha: Record<string, SqlValue>,
+): IndicadorMetadata {
+  const codigo = linha["codigo"];
+  const nome = linha["nome"];
+  const frequencia = linha["frequencia"];
+  const unidade = linha["unidade"];
+  const fonte = linha["fonte"];
+  const atualizadoEm = linha["atualizado_em"];
 
   if (
     !isCodigoIndicador(codigo) ||
-    typeof nome !== 'string' ||
+    typeof nome !== "string" ||
     !isFrequenciaIndicador(frequencia) ||
     !isUnidadeIndicador(unidade) ||
-    typeof fonte !== 'string' ||
-    typeof atualizadoEm !== 'string'
+    typeof fonte !== "string" ||
+    typeof atualizadoEm !== "string"
   ) {
     throw new Error(
       `Registro corrompido na tabela indicadores: codigo=${String(codigo)}.`,
@@ -197,7 +199,10 @@ export class BancoIndicadores {
    * (`ON CONFLICT(indicador_codigo, data) DO UPDATE`). Valida datas (`YYYY-MM-DD`) e
    * números finitos antes de iniciar a transação e persiste o `.db` em disco no `COMMIT`.
    */
-  salvarCotacoes(codigo: CodigoIndicador, cotacoes: readonly Cotacao[]): number {
+  salvarCotacoes(
+    codigo: CodigoIndicador,
+    cotacoes: readonly Cotacao[],
+  ): number {
     this.garantirAberto();
 
     if (cotacoes.length === 0) {
@@ -207,11 +212,14 @@ export class BancoIndicadores {
     // Valida todo o lote antes de abrir a transação para falhar cedo em caso de dado malformado
     for (const cotacao of cotacoes) {
       validarDataIso(cotacao.data, `cotação de ${codigo}`);
-      validarValorNumerico(cotacao.valor, `cotação de ${codigo} em ${cotacao.data}`);
+      validarValorNumerico(
+        cotacao.valor,
+        `cotação de ${codigo} em ${cotacao.data}`,
+      );
     }
 
     // Transação garante atomicidade do lote e evita custo de commit linha a linha no SQLite
-    this.db.run('BEGIN TRANSACTION');
+    this.db.run("BEGIN TRANSACTION");
     try {
       const stmt = this.db.prepare(`
         INSERT INTO cotacoes (indicador_codigo, data, valor)
@@ -229,10 +237,10 @@ export class BancoIndicadores {
       }
 
       // Commit após todas as inserções/atualizações do lote, caso contrário o SQLite reverte a transação inteira
-      this.db.run('COMMIT');
+      this.db.run("COMMIT");
     } catch (erro: unknown) {
       try {
-        this.db.run('ROLLBACK');
+        this.db.run("ROLLBACK");
       } catch {
         // Ignora erro secundário se a transação já tiver sido revertida pelo SQLite
       }
@@ -280,25 +288,25 @@ export class BancoIndicadores {
   ): Cotacao[] {
     this.garantirAberto();
 
-    const condicoes: string[] = ['indicador_codigo = ?'];
+    const condicoes: string[] = ["indicador_codigo = ?"];
     const parametros: SqlValue[] = [codigo];
 
     if (dataInicio !== undefined) {
       validarDataIso(dataInicio, `filtro dataInicio de ${codigo}`);
-      condicoes.push('data >= ?');
+      condicoes.push("data >= ?");
       parametros.push(dataInicio);
     }
 
     if (dataFim !== undefined) {
       validarDataIso(dataFim, `filtro dataFim de ${codigo}`);
-      condicoes.push('data <= ?');
+      condicoes.push("data <= ?");
       parametros.push(dataFim);
     }
 
     const sql = `
       SELECT data, valor
       FROM cotacoes
-      WHERE ${condicoes.join(' AND ')}
+      WHERE ${condicoes.join(" AND ")}
       ORDER BY data ASC
     `;
 
@@ -337,11 +345,11 @@ export class BancoIndicadores {
       }
 
       const linha = stmt.getAsObject();
-      const ultimaData = linha['ultima_data'];
+      const ultimaData = linha["ultima_data"];
       if (ultimaData === null || ultimaData === undefined) {
         return null;
       }
-      if (typeof ultimaData !== 'string') {
+      if (typeof ultimaData !== "string") {
         throw new Error(
           `Valor inesperado em MAX(data) para ${codigo}: ${String(ultimaData)}.`,
         );
@@ -361,8 +369,8 @@ export class BancoIndicadores {
 
     const sql =
       codigo !== undefined
-        ? 'SELECT COUNT(*) AS total FROM cotacoes WHERE indicador_codigo = ?'
-        : 'SELECT COUNT(*) AS total FROM cotacoes';
+        ? "SELECT COUNT(*) AS total FROM cotacoes WHERE indicador_codigo = ?"
+        : "SELECT COUNT(*) AS total FROM cotacoes";
 
     const stmt = this.db.prepare(sql);
 
@@ -376,9 +384,11 @@ export class BancoIndicadores {
       }
 
       const linha = stmt.getAsObject();
-      const total = linha['total'];
-      if (typeof total !== 'number' || !Number.isInteger(total)) {
-        throw new Error(`Contagem inválida retornada pelo SQLite: ${String(total)}.`);
+      const total = linha["total"];
+      if (typeof total !== "number" || !Number.isInteger(total)) {
+        throw new Error(
+          `Contagem inválida retornada pelo SQLite: ${String(total)}.`,
+        );
       }
 
       return total;
@@ -434,7 +444,7 @@ export async function abrirBanco(
 
   try {
     // No SQLite, chaves estrangeiras vêm desabilitadas por conexão e precisam ser ativadas explicitamente
-    db.run('PRAGMA foreign_keys = ON;');
+    db.run("PRAGMA foreign_keys = ON;");
     db.run(SCHEMA_SQL);
   } catch (erro: unknown) {
     db.close();

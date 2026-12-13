@@ -1,4 +1,6 @@
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -51,7 +53,7 @@ header p {
 }
 
 #filtros button:hover {
-  border-color: #0072B2;
+  border-color: #0072b2;
 }
 
 #filtros button.ativo {
@@ -140,7 +142,8 @@ table {
   font-size: 14px;
 }
 
-th, td {
+th,
+td {
   padding: 8px 10px;
   border-bottom: 1px solid #e2e8f0;
   text-align: right;

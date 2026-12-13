@@ -2,7 +2,7 @@
 
 ## Resumo da nota
 
-Esta nota serve como registro vivo durante o desenvolvimento do case para alimentar diretamente a seção **"Como você usou IA"** (seção 3.6 do PDF) e a seção de **decisões e limitações** do `README.md`. A ideia é anotar aqui, na hora em que acontecerem: ferramentas usadas, prompts que deram certo, **erros cometidos pela IA e como foram corrigidos**, o que você fez sem IA e os links das conversas relevantes.
+Registro consolidado do uso de IA e das decisões arquiteturais (ADR simplificado) tomadas ao longo do desenvolvimento do case — servindo como histórico técnico que fundamenta as seções **"Decisões metodológicas e limitações conhecidas"** e **"Como usei IA"** do `README.md`.
 
 ---
 
@@ -10,47 +10,46 @@ Esta nota serve como registro vivo durante o desenvolvimento do case para alimen
 
 | Ferramenta | Para que foi usada | Observações |
 | :--- | :--- | :--- |
-| Chat da web (ex.: Gemini / ChatGPT) | Pesquisa inicial sobre viabilidade de TypeScript e geração de gráficos locais (ECharts SSR + `sharp` vs `chartjs-node-canvas` vs QuickChart) | Ajudou a evitar o problema de portabilidade do `node-canvas` logo no início |
-| Antigravity CLI (agente no terminal) | Leitura do enunciado, planejamento detalhado em `notes/`, estudo dos conceitos financeiros, revisão de portabilidade e implementação assistida passo a passo | Usado também como tutor para explicar cada escolha antes de escrever código |
-| *(adicionar se usar outra)* | | |
+| Chat de IA na web | Concepção inicial após leitura do enunciado: escolha de linguagem (a IA sugeriu Python, optei por TypeScript por maior domínio) e escolha de bibliotecas portáveis (`sql.js`, ECharts SSR + `sharp`) | Evitou dependências nativas C++ (`better-sqlite3`, `node-canvas`) desde o início |
+| Antigravity CLI (agente no terminal) | Especificação por etapas (`specs/`, padrão SDD leve), estudo de conceitos financeiros, implementação assistida em `src/` e criação de testes unitários | Usado também como tutor para explicar decisões e revisar código passo a passo |
 
 ---
 
 ## 2. Prompts que funcionaram bem
 
-- **Prompt de planejamento e estudo antes do código**:
-  > *"Quero que antes do passo 1 você crie em `notes/planos/inicial` um arquivo para cada etapa destrinchando ao máximo com resumo no topo, uma pasta `notes/conceitos` com os conceitos financeiros e `notes/aprender` explicando todas as bibliotecas, por que usamos cada uma e questões de portabilidade/clone."*
-  - **Por que funcionou bem**: em vez de pedir "faz o projeto todo", estruturou o entendimento primeiro — garantindo domínio real do código e dos conceitos antes da implementação.
-- *(Adicionar outros prompts bons que surgirem na coleta, scraping ou análise)*
+- **Planejamento e estudo antes do código**:
+  > *"Quero que antes do passo 1 você crie um arquivo para cada etapa destrinchando ao máximo com resumo no topo, uma pasta `notes/conceitos` com os conceitos financeiros e `notes/aprender` explicando todas as bibliotecas, por que usamos cada uma e questões de portabilidade/clone."*
+  - **Por que funcionou bem**: estruturou o entendimento e o contrato de cada etapa antes de escrever código, evoluindo para especificações leves em `specs/`.
+- **Revisão crítica de legibilidade e engenharia**:
+  - Pedir a refatoração de `src/dashboard.ts` separando HTML/CSS/JS em `src/dashboard/` em vez de manter strings gigantes em ES5 dentro do `.ts`, garantindo código fácil de ler e alterar ao vivo na entrevista.
 
 ---
 
-## 3. Erros que a IA cometeu (e como você percebeu e corrigiu)
+## 3. Erros cometidos pela IA (como foram percebidos e corrigidos)
 
-> **Importante (seção 3.6 do PDF):** o enunciado pede **pelo menos um erro** que a IA cometeu, como você percebeu e como corrigiu. Sempre que pegarmos um erro de endpoint, seletor HTML, cálculo, biblioteca ou conceito, registre aqui imediatamente!
+### Erro #1 — Sobreposição visual nos gráficos PNG (ECharts SSR)
+- **O que a IA fez**: na primeira geração de `retorno_real_base100.png` e `retorno_nominal_base100.png`, o código executou sem erros, mas `markLine` colocou `"Poder de compra inicial (100)"` sobreposto às curvas iniciais de 2019 e rotacionou os rótulos dos eventos (*Mar/2020 COVID-19* e *Mar/2021 Ciclo alta Selic*) a 90° na vertical.
+- **Como foi percebido**: inspeção visual direta dos PNGs gerados em `output/`.
+- **Como foi corrigido**: rótulo movido para `insideEndTop` (área livre na direita) e `rotate: 0` fixado nos marcadores de eventos.
+- **Aprendizado**: saída visual nunca pode ser validada só por "o script rodou sem erro".
 
-### Erro #1 *(preencher quando acontecer)*
-- **O que a IA sugeriu/fez**:
-- **Como percebi o erro**:
-- **Como foi corrigido**:
-- **O que aprendi com isso**:
-
----
-
-## 4. O que preferi fazer sem IA (e por quê)
-
-> **Exemplos de atividades feitas manualmente:**
-- Conferência manual dos valores coletados (CDI, IPCA, IMA-B e Ibovespa) diretamente nos sites oficiais (Banco Central, IBGE, ANBIMA, B3) para validar que não houve erro de parse ou fórmula.
-- Revisão e redação final das conclusões para o gestor com as próprias palavras, garantindo clareza e autoria na análise.
-- Verificação manual do `robots.txt` e inspeção visual dos gráficos PNG gerados.
-- *(Adicionar o que você realmente fizer sem IA durante o projeto)*
+### Erro #2 — Suposições sobre o scraping da ANBIMA e tipagem estrita
+- **O que a IA fez**: inicialmente planejou coletar o IMA-B via `cheerio` no formulário `ima-sh.asp` assumindo `.xls` binário e rótulo fixo `"IMA-B"`; além disso, nos testes do parser de planilha, tipou o parâmetro como `CellValue` sem incluir `null`.
+- **Como foi percebido**: testes reais nos endpoints da ANBIMA (que mostraram 1 dia/POST em `ima-sh.asp`, magic bytes OOXML `504b0304` em `IMAB-HISTORICO.xls` e grafia `"IMA - B"` nos dados recentes) e erro `TS2345` no `npm run typecheck`.
+- **Como foi corrigido**: download do arquivo histórico oficial `IMAB-HISTORICO.xls` via `read-excel-file`, filtro estrito `ehIndiceImaBExato` normalizando espaços ao redor do hífen e assinatura ampliada para `CellValue | null | undefined`.
 
 ---
 
-## 5. Links das principais conversas (se disponível)
+## 4. O que foi feito sem IA (e por quê)
 
-- Conversa sobre gráficos em TypeScript (chat da web): *(colar link se quiser compartilhar)*
-- Conversas de estudo de conceitos financeiros: *(colar link se usar chat da web)*
+- **Validação manual da lógica, dos testes e dos dados**: revisão linha a linha das regras de negócio e dos testes unitários, além de consultas SQL diretas em `data/indicadores.db` via `sqlite3` para confirmar datas (`2019`–`2026`), escalas e ausência de duplicatas.
+- **Decisões de engenharia e organização**: escolha do TypeScript, adoção de TSDoc enxuto nos métodos públicos (`AGENTS.md`), padrão de SDD leve em `specs/`, separação manual de commits incrementais e revisão final das conclusões para a entrevista.
+
+---
+
+## 5. Links das conversas
+
+- O desenvolvimento principal ocorreu via CLI local (que não gera links públicos compartilháveis) e as conversas iniciais na web não foram publicadas por link aberto.
 
 ---
 
@@ -58,7 +57,10 @@ Esta nota serve como registro vivo durante o desenvolvimento do case para alimen
 
 | Data | Decisão | Alternativas consideradas | Motivo |
 | :--- | :--- | :--- | :--- |
-| 2026-12-11 | Usar TypeScript + Node.js | Python | Maior domínio pessoal da linguagem e facilidade de manutenção |
-| 2026-12-11 | Gráficos com ECharts (SSR SVG) + `sharp` | `chartjs-node-canvas`, QuickChart | 100% local/offline e evita compilação nativa de Cairo/Pango (`node-canvas`) |
-| 2026-12-11 | Manter `notes/` fora do Git (`.gitignore`) | Commitar PDF/anotações | O PDF é material do processo seletivo da empresa e `notes/` é caderno pessoal de estudo |
-| *(próximas)* | Banco SQLite (`sql.js` vs `node:sqlite`) | `better-sqlite3` | *(definir no passo 1)* |
+| 2026-12-11 | Usar TypeScript + Node.js (`>= 20`) | Python | Maior domínio pessoal da linguagem e tipagem estática (`strict: true`) |
+| 2026-12-11 | Gráficos PNG com ECharts (SSR SVG) + `sharp` | `chartjs-node-canvas`, QuickChart | 100% local/offline e evita compilação nativa de Cairo/Pango (`node-canvas`) |
+| 2026-12-12 | Banco SQLite com `sql.js` (WASM) | `better-sqlite3`, `node:sqlite` | Zero compilação C++ nativa e compatibilidade garantida com Node `>= 20` |
+| 2026-12-12 | IMA-B via arquivo oficial `IMAB-HISTORICO.xls` (`read-excel-file`) | `ima-sh.asp` (~2.000 POSTs), Playwright/Chromium | 1 única requisição HTTP sem sobrecarregar a ANBIMA e sem baixar Chromium |
+| 2026-12-13 | Dashboard em HTML estático + ECharts offline (`src/dashboard/`) | Streamlit, Dash, Power BI | Mantém 100% da stack em TypeScript/Node.js, roda offline e mantém código separado/legível |
+| 2026-12-13 | Dólar PTAX via API oficial BCB Olinda | BCB SGS série `1` | Resposta em 1 chamada (~350 ms), sem limite de 10 anos e mais estável em fins de semana |
+| 2026-12-13 | Especificações em `specs/` (SDD leve, 1 arquivo por etapa) | Multi-arquivo (`spec.md` + `plan.md` + `tasks.md`) | Mantém rigor de especificação antes do código sem burocracia excessiva |

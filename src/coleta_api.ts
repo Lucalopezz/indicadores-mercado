@@ -1,7 +1,7 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { abrirBanco, CAMINHO_BANCO_PADRAO } from './armazenamento.js';
-import type { Cotacao, IndicadorMetadata } from './types.js';
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { abrirBanco, CAMINHO_BANCO_PADRAO } from "./armazenamento.js";
+import type { Cotacao, IndicadorMetadata } from "./types.js";
 import {
   aguardar,
   converterDataBrParaIso,
@@ -13,9 +13,9 @@ import {
   obterDataHojeBrasilia,
   somarDiasUtc,
   validarDataIso,
-} from './utils.js';
+} from "./utils.js";
 
-export const DATA_INICIAL_PADRAO = '2019-01-01';
+export const DATA_INICIAL_PADRAO = "2019-01-01";
 
 // Série oficial no BCB SGS da taxa CDI diária (% a.d.); Foi escolhida a 12 (e não a 4391 mensal ou 4389 anualizada) para  pontos diários
 const CODIGO_SGS_CDI = 12;
@@ -33,8 +33,9 @@ const MAX_TENTATIVAS_HTTP = 3;
 const ATRASO_BASE_RETRY_MS = 1_000;
 
 const HEADERS_HTTP: Readonly<Record<string, string>> = {
-  'User-Agent': 'indicadores-mercado-pipeline/1.0 (Node.js; projeto-analise-financeira)',
-  Accept: 'application/json',
+  "User-Agent":
+    "indicadores-mercado-pipeline/1.0 (Node.js; projeto-analise-financeira)",
+  Accept: "application/json",
 };
 
 export interface JanelaDatas {
@@ -53,9 +54,9 @@ export interface OpcoesColetaApi {
  */
 export function formatarDataParaBcb(dataIso: string): string {
   const { ano, mes, dia } = extrairPartesDataIso(dataIso);
-  const diaStr = String(dia).padStart(2, '0');
-  const mesStr = String(mes).padStart(2, '0');
-  const anoStr = String(ano).padStart(4, '0');
+  const diaStr = String(dia).padStart(2, "0");
+  const mesStr = String(mes).padStart(2, "0");
+  const anoStr = String(ano).padStart(4, "0");
   return `${diaStr}/${mesStr}/${anoStr}`;
 }
 
@@ -77,7 +78,9 @@ export function determinarDataInicialColeta(
 
   // Pedir a partir da última data já salva (com UPSERT idempotente) captura eventuais revisões
   // recentes da fonte e evita abrir janelas vazias quando ainda não há novo pregão publicado
-  return ultimaDataBanco > dataInicialPadrao ? ultimaDataBanco : dataInicialPadrao;
+  return ultimaDataBanco > dataInicialPadrao
+    ? ultimaDataBanco
+    : dataInicialPadrao;
 }
 
 /**
@@ -93,7 +96,9 @@ export function gerarJanelasBcb(
   validarDataIso(dataFinal);
 
   if (!Number.isInteger(tamanhoAnos) || tamanhoAnos <= 0) {
-    throw new Error(`tamanhoAnos deve ser inteiro positivo, recebido: ${String(tamanhoAnos)}.`);
+    throw new Error(
+      `tamanhoAnos deve ser inteiro positivo, recebido: ${String(tamanhoAnos)}.`,
+    );
   }
 
   if (dataInicial > dataFinal) {
@@ -107,7 +112,7 @@ export function gerarJanelasBcb(
 
   while (cursorInicio <= dataFinal) {
     const { ano } = extrairPartesDataIso(cursorInicio);
-    const fimBloco = `${String(ano + tamanhoAnos - 1).padStart(4, '0')}-12-31`;
+    const fimBloco = `${String(ano + tamanhoAnos - 1).padStart(4, "0")}-12-31`;
     const cursorFim = fimBloco < dataFinal ? fimBloco : dataFinal;
 
     janelas.push({ inicio: cursorInicio, fim: cursorFim });
@@ -118,11 +123,12 @@ export function gerarJanelasBcb(
 }
 
 function deduplicarEOrdenarCotacoes(cotacoes: readonly Cotacao[]): Cotacao[] {
+  // Coloca no map para evitar data repetida
   const mapaPorData = new Map<string, number>();
   for (const cotacao of cotacoes) {
     mapaPorData.set(cotacao.data, cotacao.valor);
   }
-
+  // Ordena por data ASC e retorna array de objetos { data, valor }
   return Array.from(mapaPorData.entries())
     .sort(([dataA], [dataB]) => dataA.localeCompare(dataB))
     .map(([data, valor]) => ({ data, valor }));
@@ -132,40 +138,55 @@ function deduplicarEOrdenarCotacoes(cotacoes: readonly Cotacao[]): Cotacao[] {
  * Valida e converte o array JSON retornado pelo BCB SGS para `Cotacao[]` ordenado por `data ASC`,
  * ignorando observações com `valor` vazio/nulo e deduplicando por data.
  */
-export function parsearRespostaBcb(payload: unknown, contexto: string): Cotacao[] {
+export function parsearRespostaBcb(
+  payload: unknown,
+  contexto: string,
+): Cotacao[] {
   if (!Array.isArray(payload)) {
-    throw new Error(`Resposta inesperada do BCB (${contexto}): esperado um array JSON.`);
+    throw new Error(
+      `Resposta inesperada do BCB (${contexto}): esperado um array JSON.`,
+    );
   }
 
   const cotacoes: Cotacao[] = [];
 
   for (const item of payload) {
     if (!isObjetoRegistro(item)) {
-      throw new Error(`Item inválido na resposta do BCB (${contexto}): esperado objeto.`);
+      throw new Error(
+        `Item inválido na resposta do BCB (${contexto}): esperado objeto.`,
+      );
     }
 
-    const dataBruta = item['data'];
-    const valorBruto = item['valor'];
+    const dataBruta = item["data"];
+    const valorBruto = item["valor"];
 
-    if (typeof dataBruta !== 'string') {
-      throw new Error(`Campo "data" inválido na resposta do BCB (${contexto}).`);
+    if (typeof dataBruta !== "string") {
+      throw new Error(
+        `Campo "data" inválido na resposta do BCB (${contexto}).`,
+      );
     }
 
     if (valorBruto === null || valorBruto === undefined) {
       continue;
     }
 
-    if (typeof valorBruto !== 'string' && typeof valorBruto !== 'number') {
-      throw new Error(`Campo "valor" inválido na resposta do BCB (${contexto}).`);
+    if (typeof valorBruto !== "string" && typeof valorBruto !== "number") {
+      throw new Error(
+        `Campo "valor" inválido na resposta do BCB (${contexto}).`,
+      );
     }
 
-    const valorTexto = typeof valorBruto === 'number' ? String(valorBruto) : valorBruto.trim();
-    if (valorTexto === '') {
+    const valorTexto =
+      typeof valorBruto === "number" ? String(valorBruto) : valorBruto.trim();
+    if (valorTexto === "") {
       continue;
     }
 
     const dataIso = converterDataBrParaIso(dataBruta);
-    const valor = converterNumeroDecimal(valorTexto, `${contexto} em ${dataIso}`);
+    const valor = converterNumeroDecimal(
+      valorTexto,
+      `${contexto} em ${dataIso}`,
+    );
     cotacoes.push({ data: dataIso, valor });
   }
 
@@ -185,42 +206,59 @@ export function parsearRespostaYahooChart(
   validarDataIso(dataInicial);
   validarDataIso(dataFinal);
 
-  if (!isObjetoRegistro(payload) || !isObjetoRegistro(payload['chart'])) {
-    throw new Error('Resposta inesperada do Yahoo Finance (^BVSP): campo "chart" ausente.');
-  }
-
-  const chart = payload['chart'];
-  if (chart['error'] !== null && chart['error'] !== undefined) {
+  if (!isObjetoRegistro(payload) || !isObjetoRegistro(payload["chart"])) {
     throw new Error(
-      `Yahoo Finance (^BVSP) retornou erro: ${JSON.stringify(chart['error'])}.`,
+      'Resposta inesperada do Yahoo Finance (^BVSP): campo "chart" ausente.',
     );
   }
 
-  const results = chart['result'];
-  if (!Array.isArray(results) || results.length === 0 || !isObjetoRegistro(results[0])) {
-    throw new Error('Resposta inesperada do Yahoo Finance (^BVSP): "chart.result" vazio.');
+  const chart = payload["chart"];
+  if (chart["error"] !== null && chart["error"] !== undefined) {
+    throw new Error(
+      `Yahoo Finance (^BVSP) retornou erro: ${JSON.stringify(chart["error"])}.`,
+    );
+  }
+
+  const results = chart["result"];
+  if (
+    !Array.isArray(results) ||
+    results.length === 0 ||
+    !isObjetoRegistro(results[0])
+  ) {
+    throw new Error(
+      'Resposta inesperada do Yahoo Finance (^BVSP): "chart.result" vazio.',
+    );
   }
 
   const resultado = results[0];
-  const timestamps = resultado['timestamp'];
+  const timestamps = resultado["timestamp"];
   if (timestamps === undefined || timestamps === null) {
     return [];
   }
   if (!Array.isArray(timestamps)) {
-    throw new Error('Campo "timestamp" inválido na resposta do Yahoo Finance (^BVSP).');
+    throw new Error(
+      'Campo "timestamp" inválido na resposta do Yahoo Finance (^BVSP).',
+    );
   }
 
-  const indicators = resultado['indicators'];
-  if (!isObjetoRegistro(indicators) || !Array.isArray(indicators['quote'])) {
-    throw new Error('Campo "indicators.quote" inválido na resposta do Yahoo Finance (^BVSP).');
+  const indicators = resultado["indicators"];
+  if (!isObjetoRegistro(indicators) || !Array.isArray(indicators["quote"])) {
+    throw new Error(
+      'Campo "indicators.quote" inválido na resposta do Yahoo Finance (^BVSP).',
+    );
   }
 
-  const primeiroQuote = indicators['quote'][0];
-  if (!isObjetoRegistro(primeiroQuote) || !Array.isArray(primeiroQuote['close'])) {
-    throw new Error('Campo "close" ausente na resposta do Yahoo Finance (^BVSP).');
+  const primeiroQuote = indicators["quote"][0];
+  if (
+    !isObjetoRegistro(primeiroQuote) ||
+    !Array.isArray(primeiroQuote["close"])
+  ) {
+    throw new Error(
+      'Campo "close" ausente na resposta do Yahoo Finance (^BVSP).',
+    );
   }
 
-  const fechamentos = primeiroQuote['close'];
+  const fechamentos = primeiroQuote["close"];
   const cotacoes: Cotacao[] = [];
 
   for (let i = 0; i < timestamps.length; i += 1) {
@@ -228,10 +266,14 @@ export function parsearRespostaYahooChart(
     const fechamento = fechamentos[i];
 
     // Yahoo Finance ocasionalmente retorna close: null em feriados locais ou falhas pontuais de feed
-    if (typeof ts !== 'number' || !Number.isFinite(ts)) {
+    if (typeof ts !== "number" || !Number.isFinite(ts)) {
       continue;
     }
-    if (typeof fechamento !== 'number' || !Number.isFinite(fechamento) || fechamento <= 0) {
+    if (
+      typeof fechamento !== "number" ||
+      !Number.isFinite(fechamento) ||
+      fechamento <= 0
+    ) {
       continue;
     }
 
@@ -266,14 +308,14 @@ async function buscarJsonComRetry(
       if (
         resposta.status === 404 &&
         opcoes?.aceitarBcbSemDados === true &&
-        corpoTexto.includes('Value(s) not found')
+        corpoTexto.includes("Value(s) not found")
       ) {
         return [];
       }
 
       if (!resposta.ok) {
         const retentavel = resposta.status === 429 || resposta.status >= 500;
-        const trecho = corpoTexto.slice(0, 200).replace(/\s+/g, ' ').trim();
+        const trecho = corpoTexto.slice(0, 200).replace(/\s+/g, " ").trim();
         const erroHttp = new Error(
           `Erro HTTP ${resposta.status} ao consultar ${contexto} (${url}): ${trecho}`,
         );
@@ -297,7 +339,8 @@ async function buscarJsonComRetry(
       // Erros definitivos de cliente (4xx) ou JSON inválido não devem ser repetidos
       const mensagem = extrairMensagemErro(erro);
       const erroDefinitivo =
-        mensagem.startsWith('Erro HTTP 4') && !mensagem.startsWith('Erro HTTP 429');
+        mensagem.startsWith("Erro HTTP 4") &&
+        !mensagem.startsWith("Erro HTTP 429");
 
       if (erroDefinitivo || tentativa === MAX_TENTATIVAS_HTTP) {
         throw erro;
@@ -333,14 +376,16 @@ export async function coletarSerieBcb(
     }
 
     const params = new URLSearchParams({
-      formato: 'json',
+      formato: "json",
       dataInicial: formatarDataParaBcb(janela.inicio),
       dataFinal: formatarDataParaBcb(janela.fim),
     });
     const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigoSgs}/dados?${params.toString()}`;
     const contexto = `BCB SGS ${codigoSgs} (${nomeIndicador}: ${janela.inicio} a ${janela.fim})`;
 
-    const payload = await buscarJsonComRetry(url, contexto, { aceitarBcbSemDados: true });
+    const payload = await buscarJsonComRetry(url, contexto, {
+      aceitarBcbSemDados: true,
+    });
     const cotacoesJanela = parsearRespostaBcb(payload, contexto);
     todasCotacoes.push(...cotacoesJanela);
 
@@ -364,8 +409,12 @@ export async function coletarIbovespaYahoo(
   const fim = extrairPartesDataIso(dataFinal);
 
   // period2 no Yahoo Finance funciona melhor com +1 dia em UTC para incluir o último pregão de dataFinal
-  const period1 = Math.floor(Date.UTC(inicio.ano, inicio.mes - 1, inicio.dia) / 1000);
-  const period2 = Math.floor(Date.UTC(fim.ano, fim.mes - 1, fim.dia + 1) / 1000);
+  const period1 = Math.floor(
+    Date.UTC(inicio.ano, inicio.mes - 1, inicio.dia) / 1000,
+  );
+  const period2 = Math.floor(
+    Date.UTC(fim.ano, fim.mes - 1, fim.dia + 1) / 1000,
+  );
 
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?interval=1d&period1=${period1}&period2=${period2}`;
   const contexto = `Yahoo Finance ^BVSP (${dataInicial} a ${dataFinal})`;
@@ -380,9 +429,9 @@ export async function coletarIbovespaYahoo(
  */
 export function formatarDataParaOlindaPtax(dataIso: string): string {
   const { ano, mes, dia } = extrairPartesDataIso(dataIso);
-  const mesStr = String(mes).padStart(2, '0');
-  const diaStr = String(dia).padStart(2, '0');
-  const anoStr = String(ano).padStart(4, '0');
+  const mesStr = String(mes).padStart(2, "0");
+  const diaStr = String(dia).padStart(2, "0");
+  const anoStr = String(ano).padStart(4, "0");
   return `${mesStr}-${diaStr}-${anoStr}`;
 }
 
@@ -395,32 +444,38 @@ export function parsearRespostaPtaxOlinda(
   dataInicial: string,
   dataFinal: string,
 ): Cotacao[] {
-  validarDataIso(dataInicial, 'dataInicial PTAX');
-  validarDataIso(dataFinal, 'dataFinal PTAX');
+  validarDataIso(dataInicial, "dataInicial PTAX");
+  validarDataIso(dataFinal, "dataFinal PTAX");
 
-  if (!isObjetoRegistro(payload) || !Array.isArray(payload['value'])) {
-    throw new Error('Resposta inesperada do BCB Olinda (PTAX): campo "value" ausente ou inválido.');
+  if (!isObjetoRegistro(payload) || !Array.isArray(payload["value"])) {
+    throw new Error(
+      'Resposta inesperada do BCB Olinda (PTAX): campo "value" ausente ou inválido.',
+    );
   }
 
   const cotacoes: Cotacao[] = [];
 
-  for (const item of payload['value']) {
+  for (const item of payload["value"]) {
     if (!isObjetoRegistro(item)) {
-      throw new Error('Item inválido na resposta do BCB Olinda (PTAX): esperado objeto.');
+      throw new Error(
+        "Item inválido na resposta do BCB Olinda (PTAX): esperado objeto.",
+      );
     }
 
-    const dataHora = item['dataHoraCotacao'];
-    const venda = item['cotacaoVenda'];
+    const dataHora = item["dataHoraCotacao"];
+    const venda = item["cotacaoVenda"];
 
-    if (typeof dataHora !== 'string' || dataHora.length < 10) {
-      throw new Error(`Campo "dataHoraCotacao" inválido no BCB Olinda (PTAX): ${String(dataHora)}.`);
+    if (typeof dataHora !== "string" || dataHora.length < 10) {
+      throw new Error(
+        `Campo "dataHoraCotacao" inválido no BCB Olinda (PTAX): ${String(dataHora)}.`,
+      );
     }
-    if (typeof venda !== 'number' || !Number.isFinite(venda) || venda <= 0) {
+    if (typeof venda !== "number" || !Number.isFinite(venda) || venda <= 0) {
       continue;
     }
 
     const dataIso = dataHora.slice(0, 10);
-    validarDataIso(dataIso, 'dataHoraCotacao PTAX');
+    validarDataIso(dataIso, "dataHoraCotacao PTAX");
 
     if (dataIso < dataInicial || dataIso > dataFinal) {
       continue;
@@ -456,48 +511,50 @@ export async function coletarDolarPtaxOlinda(
 }
 
 interface ConfiguracaoIndicadorApi {
-  metaBase: Omit<IndicadorMetadata, 'atualizadoEm'>;
+  metaBase: Omit<IndicadorMetadata, "atualizadoEm">;
   coletar: (dataInicial: string, dataFinal: string) => Promise<Cotacao[]>;
 }
 
 const INDICADORES_API: readonly ConfiguracaoIndicadorApi[] = [
   {
     metaBase: {
-      codigo: 'CDI',
-      nome: 'Certificado de Depósito Interbancário (taxa diária)',
-      frequencia: 'diaria',
-      unidade: 'taxa_percentual',
+      codigo: "CDI",
+      nome: "Certificado de Depósito Interbancário (taxa diária)",
+      frequencia: "diaria",
+      unidade: "taxa_percentual",
       fonte: `BCB SGS (série ${CODIGO_SGS_CDI})`,
     },
-    coletar: (inicio, fim) => coletarSerieBcb(CODIGO_SGS_CDI, 'CDI', inicio, fim),
+    coletar: (inicio, fim) =>
+      coletarSerieBcb(CODIGO_SGS_CDI, "CDI", inicio, fim),
   },
   {
     metaBase: {
-      codigo: 'IPCA',
-      nome: 'Índice Nacional de Preços ao Consumidor Amplo (variação mensal)',
-      frequencia: 'mensal',
-      unidade: 'taxa_percentual',
+      codigo: "IPCA",
+      nome: "Índice Nacional de Preços ao Consumidor Amplo (variação mensal)",
+      frequencia: "mensal",
+      unidade: "taxa_percentual",
       fonte: `BCB SGS (série ${CODIGO_SGS_IPCA})`,
     },
-    coletar: (inicio, fim) => coletarSerieBcb(CODIGO_SGS_IPCA, 'IPCA', inicio, fim),
+    coletar: (inicio, fim) =>
+      coletarSerieBcb(CODIGO_SGS_IPCA, "IPCA", inicio, fim),
   },
   {
     metaBase: {
-      codigo: 'IBOV',
-      nome: 'Ibovespa (fechamento diário em pontos)',
-      frequencia: 'diaria',
-      unidade: 'indice_pontos',
-      fonte: 'Yahoo Finance (^BVSP)',
+      codigo: "IBOV",
+      nome: "Ibovespa (fechamento diário em pontos)",
+      frequencia: "diaria",
+      unidade: "indice_pontos",
+      fonte: "Yahoo Finance (^BVSP)",
     },
     coletar: (inicio, fim) => coletarIbovespaYahoo(inicio, fim),
   },
   {
     metaBase: {
-      codigo: 'USD',
-      nome: 'Dólar Comercial PTAX (venda, fechamento diário em R$/US$)',
-      frequencia: 'diaria',
-      unidade: 'indice_pontos',
-      fonte: 'BCB Olinda (PTAX venda)',
+      codigo: "USD",
+      nome: "Dólar Comercial PTAX (venda, fechamento diário em R$/US$)",
+      frequencia: "diaria",
+      unidade: "indice_pontos",
+      fonte: "BCB Olinda (PTAX venda)",
     },
     coletar: (inicio, fim) => coletarDolarPtaxOlinda(inicio, fim),
   },
@@ -512,7 +569,9 @@ export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
   const dataInicialPadrao = opcoes?.dataInicialPadrao ?? DATA_INICIAL_PADRAO;
   const dataFinal = opcoes?.dataFinal ?? obterDataHojeBrasilia();
 
-  console.log(`[coleta_api] Iniciando coleta via API (alvo até ${dataFinal})...`);
+  console.log(
+    `[coleta_api] Iniciando coleta via API (alvo até ${dataFinal})...`,
+  );
 
   const banco = await abrirBanco(caminhoBanco);
 
@@ -520,7 +579,10 @@ export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
     for (const item of INDICADORES_API) {
       const { codigo } = item.metaBase;
       const ultimaDataBanco = banco.buscarUltimaData(codigo);
-      const dataInicial = determinarDataInicialColeta(ultimaDataBanco, dataInicialPadrao);
+      const dataInicial = determinarDataInicialColeta(
+        ultimaDataBanco,
+        dataInicialPadrao,
+      );
       const modo =
         ultimaDataBanco === null
           ? `carga inicial desde ${dataInicial}`
@@ -558,8 +620,8 @@ export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
 
       const processados = banco.salvarCotacoes(codigo, cotacoes);
       const serieCompleta = banco.buscarCotacoes(codigo);
-      const primeira = serieCompleta[0]?.data ?? 'N/A';
-      const ultima = serieCompleta[serieCompleta.length - 1]?.data ?? 'N/A';
+      const primeira = serieCompleta[0]?.data ?? "N/A";
+      const ultima = serieCompleta[serieCompleta.length - 1]?.data ?? "N/A";
 
       console.log(
         `[coleta_api] ${codigo} (${modo}): ${processados} registros coletados | total no banco: ${serieCompleta.length} (${primeira} a ${ultima}).`,
@@ -576,7 +638,7 @@ const isMain =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   execColetaApi().catch((erro: unknown) => {
-    console.error('Erro na coleta por API:', erro);
+    console.error("Erro na coleta por API:", erro);
     process.exitCode = 1;
   });
 }

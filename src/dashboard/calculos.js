@@ -1,6 +1,6 @@
 // Cálculos financeiros puros do dashboard (sem acesso ao DOM para permitir testes em Node via vm).
 ((raiz) => {
-  'use strict';
+  "use strict";
 
   const DIAS_UTEIS_ANO = 252;
 
@@ -40,7 +40,10 @@
     }
 
     const media = retornos.reduce((soma, r) => soma + r, 0) / retornos.length;
-    const somaQuadrados = retornos.reduce((soma, r) => soma + (r - media) ** 2, 0);
+    const somaQuadrados = retornos.reduce(
+      (soma, r) => soma + (r - media) ** 2,
+      0,
+    );
     const desvioDiario = Math.sqrt(somaQuadrados / (retornos.length - 1));
     return desvioDiario * Math.sqrt(DIAS_UTEIS_ANO);
   }
@@ -141,7 +144,12 @@
       dataFimReal: datasMensais[datasMensais.length - 1],
       datas,
       datasMensais,
-      ipcaAcumulado: calcularIpcaAcumulado(dados.ipcaMensal, mesBaseReal, iBaseReal === 0, mesFimReal),
+      ipcaAcumulado: calcularIpcaAcumulado(
+        dados.ipcaMensal,
+        mesBaseReal,
+        iBaseReal === 0,
+        mesFimReal,
+      ),
       series,
     };
   }
@@ -153,4 +161,4 @@
     calcularDrawdownMaximo,
     calcularJanela,
   };
-})(typeof globalThis !== 'undefined' ? globalThis : window);
+})(typeof globalThis !== "undefined" ? globalThis : window);

@@ -1,8 +1,8 @@
-export type CodigoIndicador = 'CDI' | 'IPCA' | 'IMA-B' | 'IBOV' | 'USD';
+export type CodigoIndicador = "CDI" | "IPCA" | "IMA-B" | "IBOV" | "USD";
 
-export type FrequenciaIndicador = 'diaria' | 'mensal';
+export type FrequenciaIndicador = "diaria" | "mensal";
 
-export type UnidadeIndicador = 'taxa_percentual' | 'indice_pontos';
+export type UnidadeIndicador = "taxa_percentual" | "indice_pontos";
 
 export interface IndicadorMetadata {
   codigo: CodigoIndicador;

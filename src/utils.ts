@@ -3,11 +3,11 @@ export const REGEX_DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 const REGEX_DATA_BR = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 
 // Locale 'en-CA' produz exatamente YYYY-MM-DD; fuso de São Paulo alinha com o calendário da B3/BCB
-const FORMATADOR_DATA_SAO_PAULO = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Sao_Paulo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
+const FORMATADOR_DATA_SAO_PAULO = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
 });
 
 /**
@@ -29,17 +29,23 @@ export function aguardar(ms: number): Promise<void> {
 /**
  * Type guard que verifica se um valor `unknown` é um objeto simples (não nulo e não array).
  */
-export function isObjetoRegistro(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+export function isObjetoRegistro(
+  valor: unknown,
+): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
 /**
  * Formata partes numéricas de uma data (`ano`, `mes`, `dia`) no padrão ISO `YYYY-MM-DD`.
  */
-export function formatarPartesDataIso(ano: number, mes: number, dia: number): string {
-  const anoStr = String(ano).padStart(4, '0');
-  const mesStr = String(mes).padStart(2, '0');
-  const diaStr = String(dia).padStart(2, '0');
+export function formatarPartesDataIso(
+  ano: number,
+  mes: number,
+  dia: number,
+): string {
+  const anoStr = String(ano).padStart(4, "0");
+  const mesStr = String(mes).padStart(2, "0");
+  const diaStr = String(dia).padStart(2, "0");
   return `${anoStr}-${mesStr}-${diaStr}`;
 }
 
@@ -60,10 +66,12 @@ export function formatarDateUtcParaIso(data: Date): string {
  * no calendário via `Date.UTC` (ex.: rejeita `2024-02-30`).
  */
 export function validarDataIso(dataIso: string, contexto?: string): void {
-  const sufixoContexto = contexto !== undefined ? ` em ${contexto}` : '';
+  const sufixoContexto = contexto !== undefined ? ` em ${contexto}` : "";
   const match = REGEX_DATA_ISO.exec(dataIso);
   if (match === null) {
-    throw new Error(`Data ISO inválida${sufixoContexto}: "${dataIso}". Esperado YYYY-MM-DD.`);
+    throw new Error(
+      `Data ISO inválida${sufixoContexto}: "${dataIso}". Esperado YYYY-MM-DD.`,
+    );
   }
 
   const ano = Number(match[1]);
@@ -78,7 +86,9 @@ export function validarDataIso(dataIso: string, contexto?: string): void {
     dataUtc.getUTCDate() === dia;
 
   if (!valida) {
-    throw new Error(`Data ISO inexistente no calendário${sufixoContexto}: "${dataIso}".`);
+    throw new Error(
+      `Data ISO inexistente no calendário${sufixoContexto}: "${dataIso}".`,
+    );
   }
 }
 
@@ -129,7 +139,9 @@ export function converterDataBrParaIso(dataBr: string): string {
   const limpa = dataBr.trim();
   const match = REGEX_DATA_BR.exec(limpa);
   if (match === null) {
-    throw new Error(`Data brasileira inválida: "${dataBr}". Esperado DD/MM/YYYY.`);
+    throw new Error(
+      `Data brasileira inválida: "${dataBr}". Esperado DD/MM/YYYY.`,
+    );
   }
 
   const dia = Number(match[1]);
@@ -153,15 +165,18 @@ export function converterDataBrParaIso(dataBr: string): string {
  * Faz o parse de números decimais nos formatos internacional (`"0.024620"`) e brasileiro
  * (`"6.842,15"`, `"0,32"`). Lança erro se a string estiver vazia ou resultar em valor não finito.
  */
-export function converterNumeroDecimal(bruto: string, contexto: string): number {
+export function converterNumeroDecimal(
+  bruto: string,
+  contexto: string,
+): number {
   const limpo = bruto.trim();
-  if (limpo === '') {
+  if (limpo === "") {
     throw new Error(`Valor numérico vazio em ${contexto}.`);
   }
 
   // Aceita tanto formato decimal com ponto ("0.024620") quanto formato BR ("6.842,15" ou "0,32")
-  const normalizado = limpo.includes(',')
-    ? limpo.replace(/\./g, '').replace(',', '.')
+  const normalizado = limpo.includes(",")
+    ? limpo.replace(/\./g, "").replace(",", ".")
     : limpo;
 
   const numero = Number(normalizado);

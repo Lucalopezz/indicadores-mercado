@@ -11,7 +11,7 @@ Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite loca
 - **Pré-requisito**: **Node.js `>= 20.0.0`** (compatível com Linux, macOS e Windows, sem dependências nativas C++ nem navegador headless).
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/Lucalopezz/indicadores-mercado.git
 cd indicadores-mercado
 npm install
 npm run pipeline
