@@ -3,13 +3,19 @@ import { fileURLToPath } from 'node:url';
 import { readSheet, type CellValue, type Row } from 'read-excel-file/node';
 import { abrirBanco, CAMINHO_BANCO_PADRAO } from './armazenamento.js';
 import {
-  converterDataBcbParaIso,
-  converterNumeroDecimal,
   DATA_INICIAL_PADRAO,
   determinarDataInicialColeta,
-  obterDataHojeBrasilia,
 } from './coleta_api.js';
 import type { Cotacao, IndicadorMetadata } from './types.js';
+import {
+  aguardar,
+  converterDataBrParaIso,
+  converterNumeroDecimal,
+  extrairMensagemErro,
+  formatarDateUtcParaIso,
+  obterDataHojeBrasilia,
+  REGEX_DATA_ISO,
+} from './utils.js';
 
 /**
  * URL oficial do arquivo histórico publicado pelo portal ANBIMA Data (botão "Histórico (XLS)"
@@ -30,23 +36,11 @@ const HEADERS_HTTP: Readonly<Record<string, string>> = {
   Accept: 'application/octet-stream, application/vnd.ms-excel, */*',
 };
 
-const REGEX_DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
-
 export interface OpcoesColetaScraping {
   caminhoBanco?: string;
   dataInicialPadrao?: string;
   dataFinal?: string;
   urlArquivo?: string;
-}
-
-function extrairMensagemErro(erro: unknown): string {
-  return erro instanceof Error ? erro.message : String(erro);
-}
-
-function aguardar(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 }
 
 function normalizarTextoCabecalho(valor: unknown): string {
@@ -59,13 +53,6 @@ function normalizarTextoCabecalho(valor: unknown): string {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function formatarDateUtcParaIso(data: Date): string {
-  const ano = String(data.getUTCFullYear()).padStart(4, '0');
-  const mes = String(data.getUTCMonth() + 1).padStart(2, '0');
-  const dia = String(data.getUTCDate()).padStart(2, '0');
-  return `${ano}-${mes}-${dia}`;
 }
 
 /**
@@ -107,7 +94,7 @@ export function converterCelulaDataPlanilha(
     if (REGEX_DATA_ISO.test(limpa)) {
       return limpa;
     }
-    return converterDataBcbParaIso(limpa);
+    return converterDataBrParaIso(limpa);
   }
 
   if (typeof celula === 'number' && Number.isFinite(celula)) {

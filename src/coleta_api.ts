@@ -2,10 +2,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { abrirBanco, CAMINHO_BANCO_PADRAO } from './armazenamento.js';
 import type { Cotacao, IndicadorMetadata } from './types.js';
+import {
+  aguardar,
+  converterDataBrParaIso,
+  converterNumeroDecimal,
+  extrairMensagemErro,
+  extrairPartesDataIso,
+  formatarDataSaoPaulo,
+  isObjetoRegistro,
+  obterDataHojeBrasilia,
+  somarDiasUtc,
+} from './utils.js';
 
 export const DATA_INICIAL_PADRAO = '2019-01-01';
 
-// Série oficial no BCB SGS da taxa CDI diária (% a.d.); necessária em frequência diária para compor o acumulado
+// Série oficial no BCB SGS da taxa CDI diária (% a.d.); Foi escolhida a 12 (e não a 4391 mensal ou 4389 anualizada) para  pontos diários
 const CODIGO_SGS_CDI = 12;
 // Série oficial no BCB SGS da variação mensal do IPCA/IBGE (% a.m.), usada para deflacionar retornos (Fisher)
 const CODIGO_SGS_IPCA = 433;
@@ -25,16 +36,6 @@ const HEADERS_HTTP: Readonly<Record<string, string>> = {
   Accept: 'application/json',
 };
 
-const REGEX_DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
-const REGEX_DATA_BR = /^(\d{2})\/(\d{2})\/(\d{4})$/;
-
-const FORMATADOR_DATA_SAO_PAULO = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Sao_Paulo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
 export interface JanelaDatas {
   inicio: string;
   fim: string;
@@ -46,69 +47,6 @@ export interface OpcoesColetaApi {
   dataFinal?: string;
 }
 
-function extrairMensagemErro(erro: unknown): string {
-  return erro instanceof Error ? erro.message : String(erro);
-}
-
-function aguardar(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-function isObjetoRegistro(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
-}
-
-function formatarPartesDataIso(ano: number, mes: number, dia: number): string {
-  const anoStr = String(ano).padStart(4, '0');
-  const mesStr = String(mes).padStart(2, '0');
-  const diaStr = String(dia).padStart(2, '0');
-  return `${anoStr}-${mesStr}-${diaStr}`;
-}
-
-function extrairPartesDataIso(dataIso: string): { ano: number; mes: number; dia: number } {
-  const match = REGEX_DATA_ISO.exec(dataIso);
-  if (match === null) {
-    throw new Error(`Data ISO inválida: "${dataIso}". Esperado YYYY-MM-DD.`);
-  }
-
-  const ano = Number(match[1]);
-  const mes = Number(match[2]);
-  const dia = Number(match[3]);
-
-  const dataUtc = new Date(Date.UTC(ano, mes - 1, dia));
-  const valida =
-    dataUtc.getUTCFullYear() === ano &&
-    dataUtc.getUTCMonth() === mes - 1 &&
-    dataUtc.getUTCDate() === dia;
-
-  if (!valida) {
-    throw new Error(`Data ISO inexistente no calendário: "${dataIso}".`);
-  }
-
-  return { ano, mes, dia };
-}
-
-function somarDiasUtc(dataIso: string, dias: number): string {
-  const { ano, mes, dia } = extrairPartesDataIso(dataIso);
-  const dataUtc = new Date(Date.UTC(ano, mes - 1, dia + dias));
-  return formatarPartesDataIso(
-    dataUtc.getUTCFullYear(),
-    dataUtc.getUTCMonth() + 1,
-    dataUtc.getUTCDate(),
-  );
-}
-
-/**
- * Retorna a data atual no formato ISO `YYYY-MM-DD` segundo o fuso `America/Sao_Paulo`,
- * garantindo alinhamento com o calendário oficial da B3 e do BCB mesmo em máquinas UTC.
- */
-export function obterDataHojeBrasilia(agora: Date = new Date()): string {
-  // Usa fuso de São Paulo para refletir o calendário oficial da B3/BCB mesmo em servidores UTC
-  return FORMATADOR_DATA_SAO_PAULO.format(agora);
-}
-
 /**
  * Converte data ISO (`YYYY-MM-DD`) para o formato esperado na query string do BCB SGS (`DD/MM/YYYY`).
  */
@@ -118,57 +56,6 @@ export function formatarDataParaBcb(dataIso: string): string {
   const mesStr = String(mes).padStart(2, '0');
   const anoStr = String(ano).padStart(4, '0');
   return `${diaStr}/${mesStr}/${anoStr}`;
-}
-
-/**
- * Converte data brasileira (`DD/MM/YYYY`) retornada pelo BCB SGS para ISO `YYYY-MM-DD`,
- * validando a existência da data no calendário via `Date.UTC`.
- */
-export function converterDataBcbParaIso(dataBr: string): string {
-  const limpa = dataBr.trim();
-  const match = REGEX_DATA_BR.exec(limpa);
-  if (match === null) {
-    throw new Error(`Data no formato BCB inválida: "${dataBr}". Esperado DD/MM/YYYY.`);
-  }
-
-  const dia = Number(match[1]);
-  const mes = Number(match[2]);
-  const ano = Number(match[3]);
-
-  const dataUtc = new Date(Date.UTC(ano, mes - 1, dia));
-  const valida =
-    dataUtc.getUTCFullYear() === ano &&
-    dataUtc.getUTCMonth() === mes - 1 &&
-    dataUtc.getUTCDate() === dia;
-
-  if (!valida) {
-    throw new Error(`Data BCB inexistente no calendário: "${dataBr}".`);
-  }
-
-  return formatarPartesDataIso(ano, mes, dia);
-}
-
-/**
- * Faz o parse de números decimais nos formatos internacional (`"0.024620"`) e brasileiro
- * (`"6.842,15"`, `"0,32"`). Lança erro se a string estiver vazia ou resultar em valor não finito.
- */
-export function converterNumeroDecimal(bruto: string, contexto: string): number {
-  const limpo = bruto.trim();
-  if (limpo === '') {
-    throw new Error(`Valor numérico vazio em ${contexto}.`);
-  }
-
-  // Aceita tanto formato decimal com ponto ("0.024620") quanto formato BR ("6.842,15" ou "0,32")
-  const normalizado = limpo.includes(',')
-    ? limpo.replace(/\./g, '').replace(',', '.')
-    : limpo;
-
-  const numero = Number(normalizado);
-  if (!Number.isFinite(numero)) {
-    throw new Error(`Valor numérico inválido em ${contexto}: "${bruto}".`);
-  }
-
-  return numero;
 }
 
 /**
@@ -276,7 +163,7 @@ export function parsearRespostaBcb(payload: unknown, contexto: string): Cotacao[
       continue;
     }
 
-    const dataIso = converterDataBcbParaIso(dataBruta);
+    const dataIso = converterDataBrParaIso(dataBruta);
     const valor = converterNumeroDecimal(valorTexto, `${contexto} em ${dataIso}`);
     cotacoes.push({ data: dataIso, valor });
   }
@@ -347,7 +234,7 @@ export function parsearRespostaYahooChart(
       continue;
     }
 
-    const dataIso = FORMATADOR_DATA_SAO_PAULO.format(new Date(ts * 1000));
+    const dataIso = formatarDataSaoPaulo(new Date(ts * 1000));
     if (dataIso < dataInicial || dataIso > dataFinal) {
       continue;
     }

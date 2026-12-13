@@ -1,23 +1,25 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  converterDataBcbParaIso,
-  converterNumeroDecimal,
   determinarDataInicialColeta,
   formatarDataParaBcb,
   gerarJanelasBcb,
   parsearRespostaBcb,
   parsearRespostaYahooChart,
 } from '../src/coleta_api.js';
+import {
+  converterDataBrParaIso,
+  converterNumeroDecimal,
+} from '../src/utils.js';
 
 describe('coleta_api — funções puras de data, número e fatiamento', () => {
   it('converte datas entre ISO (YYYY-MM-DD) e formato BCB (DD/MM/YYYY)', () => {
     assert.equal(formatarDataParaBcb('2019-01-02'), '02/01/2019');
-    assert.equal(converterDataBcbParaIso('02/01/2019'), '2019-01-02');
-    assert.equal(converterDataBcbParaIso(' 31/12/2026 '), '2026-12-31');
+    assert.equal(converterDataBrParaIso('02/01/2019'), '2019-01-02');
+    assert.equal(converterDataBrParaIso(' 31/12/2026 '), '2026-12-31');
 
-    assert.throws(() => converterDataBcbParaIso('2019-01-02'), /DD\/MM\/YYYY/);
-    assert.throws(() => converterDataBcbParaIso('30/02/2024'), /inexistente no calendário/i);
+    assert.throws(() => converterDataBrParaIso('2019-01-02'), /DD\/MM\/YYYY/);
+    assert.throws(() => converterDataBrParaIso('30/02/2024'), /inexistente no calendário/i);
   });
 
   it('converte números decimais nos formatos internacional e brasileiro', () => {

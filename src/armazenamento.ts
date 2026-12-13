@@ -12,6 +12,7 @@ import type {
   IndicadorMetadata,
   UnidadeIndicador,
 } from './types.js';
+import { extrairMensagemErro, extrairPartesDataIso } from './utils.js';
 
 // path.resolve garante caminho portável entre Linux, macOS e Windows
 export const CAMINHO_BANCO_PADRAO = path.resolve(
@@ -36,9 +37,6 @@ const UNIDADES_VALIDAS: ReadonlySet<string> = new Set<UnidadeIndicador>([
   'taxa_percentual',
   'indice_pontos',
 ]);
-
-// Formato ISO 8601 simplificado YYYY-MM-DD (ano-mês-dia) para validação de datas
-const REGEX_DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 // Chave primaria composta + ON CONFLICT DO UPDATE garante que cotações duplicadas
 // (mesmo indicador e mesma data) sobrescrevam o valor existente
@@ -72,10 +70,6 @@ function obterSqlJs(): Promise<SqlJsStatic> {
   return promessaSqlJs;
 }
 
-function extrairMensagemErro(erro: unknown): string {
-  return erro instanceof Error ? erro.message : String(erro);
-}
-
 function isCodigoIndicador(valor: unknown): valor is CodigoIndicador {
   return typeof valor === 'string' && CODIGOS_INDICADOR_VALIDOS.has(valor);
 }
@@ -89,27 +83,7 @@ function isUnidadeIndicador(valor: unknown): valor is UnidadeIndicador {
 }
 
 function validarDataIso(data: string, contexto: string): void {
-  const match = REGEX_DATA_ISO.exec(data);
-  if (match === null) {
-    throw new Error(
-      `Data inválida em ${contexto}: "${data}". Esperado formato ISO YYYY-MM-DD.`,
-    );
-  }
-
-  const ano = Number(match[1]);
-  const mes = Number(match[2]);
-  const dia = Number(match[3]);
-
-  // Usa Date.UTC para validar o calendário sem interferência de fuso horário local (ex.: rejeitar 2024-02-30)
-  const dataUtc = new Date(Date.UTC(ano, mes - 1, dia));
-  const calendarioValido =
-    dataUtc.getUTCFullYear() === ano &&
-    dataUtc.getUTCMonth() === mes - 1 &&
-    dataUtc.getUTCDate() === dia;
-
-  if (!calendarioValido) {
-    throw new Error(`Data inexistente no calendário em ${contexto}: "${data}".`);
-  }
+  extrairPartesDataIso(data, contexto);
 }
 
 function validarValorNumerico(valor: number, contexto: string): void {
