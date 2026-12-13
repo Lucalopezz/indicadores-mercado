@@ -20,10 +20,18 @@ Esta nota detalha o módulo `src/coleta_api.ts`, responsável por coletar **CDI*
 
 ## 2. API do SGS (Banco Central do Brasil)
 
+### Documentação oficial e consulta de séries
+- **Portal de Dados Abertos do BCB** (catálogo de datasets e especificações das APIs `bcdata.sgs`): https://dadosabertos.bcb.gov.br/
+- **Sistema SGS Web (localizar séries, metadados, unidade e menu *Ajuda → Serviços automatizados*)**: https://www3.bcb.gov.br/sgspub/localizarseries/localizarSeries.do?method=prepararTelaLocalizarSeries
+
 ### Endpoint oficial
 ```text
 https://api.bcb.gov.br/dados/serie/bcdata.sgs.{CODIGO}/dados?formato=json&dataInicial=DD/MM/YYYY&dataFinal=DD/MM/YYYY
 ```
+
+Exemplos clicáveis para inspeção do retorno JSON:
+- **CDI (série `12`)**: https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=01/01/2025&dataFinal=15/01/2025
+- **IPCA (série `433`)**: https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=01/01/2025&dataFinal=31/12/2025
 
 ### Séries escolhidas e por quê
 
@@ -51,6 +59,10 @@ https://api.bcb.gov.br/dados/serie/bcdata.sgs.{CODIGO}/dados?formato=json&dataIn
 ---
 
 ## 3. Coleta do Ibovespa (`^BVSP`)
+
+### Referências da fonte
+- **Página histórica oficial no Yahoo Finance (`^BVSP`)**: https://finance.yahoo.com/quote/%5EBVSP/history/
+- **Documentação comunitária do endpoint `v8/finance/chart`** *(o Yahoo Finance não publica documentação oficial própria para essa rota; o schema e os parâmetros são documentados pela comunidade em projetos como `yahoo-finance2`)*: https://github.com/gadicc/yahoo-finance2/blob/dev/src/modules/chart.ts
 
 ### Opções de fonte pública gratuita
 1. **Yahoo Finance (`^BVSP`)** via biblioteca `yahoo-finance2` ou endpoint JSON público (`query1.finance.yahoo.com/v8/finance/chart/%5EBVSP`).

@@ -68,6 +68,13 @@ indicadores-mercado/
 | **IMA-B** | Renda fixa IPCA+ (NTN-B) | ANBIMA Data (`IMAB-HISTORICO.xls`) | Coleta sem API pronta (download automático de arquivo publicado) | Diária (número-índice) | Planilha histórica oficial publicada pela ANBIMA (botão *"Histórico (XLS)"*), conferida até a 6ª casa decimal contra o formulário clássico `ima-sh.asp`. Evita sobrecarga no servidor (~2.000 POSTs diários) obtendo toda a série em 1 única requisição. |
 | **Ibovespa** | Renda variável (ações) | Yahoo Finance (`^BVSP`) | Endpoint JSON público (`fetch` nativo) | Diária (pontos) | Histórico longo e gratuito do próprio índice oficial de retorno total da B3 (dividendos já reinvestidos na metodologia do índice), sem depender de bibliotecas extras. |
 
+### Referências e documentação das fontes
+
+- **BCB Dados Abertos (documentação da API `bcdata.sgs` e catálogo de séries):** https://dadosabertos.bcb.gov.br/
+- **BCB SGS Web (consulta de metadados das séries `12` e `433` e ajuda de serviços automatizados):** https://www3.bcb.gov.br/sgspub/localizarseries/localizarSeries.do?method=prepararTelaLocalizarSeries
+- **Yahoo Finance — Histórico do Ibovespa (`^BVSP`):** https://finance.yahoo.com/quote/%5EBVSP/history/
+- **Referência técnica comunitária do endpoint `v8/finance/chart` (`yahoo-finance2`):** https://github.com/gadicc/yahoo-finance2/blob/dev/src/modules/chart.ts
+
 ---
 
 ## Armazenamento local (SQLite)
