@@ -44,6 +44,7 @@ indicadores-mercado/
 │   ├── analise.ts            # Alinhamento, métricas financeiras e geração de gráficos PNG
 │   └── types.ts              # Contratos TypeScript compartilhados
 ├── tests/                    # Testes unitários (armazenamento, parsers e fórmulas financeiras)
+├── specs/                    # Especificações de implementação por etapa
 ├── data/
 │   └── indicadores.db        # Banco SQLite local (atualizado incrementalmente pelo pipeline)
 └── output/
@@ -199,7 +200,7 @@ Os resultados, porém, mudam drasticamente conforme o **regime macroeconômico**
 ### 1. Ferramentas utilizadas e para quê
 
 - **Chat de IA na web**: após a leitura do enunciado, usado na fase inicial de concepção para discutir a arquitetura do case, escolher a stack (a IA inicialmente sugeriu Python, mas optei por **TypeScript/Node.js** por ter maior domínio prático da linguagem) e selecionar bibliotecas leves e portáveis sem compilação nativa C++ (como `sql.js` em vez de `better-sqlite3`, e `echarts` SSR + `sharp` em vez de `node-canvas`).
-- **Antigravity CLI (agente no terminal)**: usado como copiloto e tutor durante o desenvolvimento passo a passo — estruturando o plano por etapas, revisando conceitos financeiros (Equação de Fisher, marcação a mercado no IMA-B, convenção de 252 dias úteis), implementando os módulos em `src/` e escrevendo testes unitários com `node:test`.
+- **Antigravity CLI (agente no terminal)**: usado como copiloto e tutor durante o desenvolvimento passo a passo — estruturando especificações em `specs/` (abordagem de *SDD leve*, com 1 arquivo detalhado por etapa antes do código), revisando conceitos financeiros (Equação de Fisher, marcação a mercado no IMA-B, convenção de 252 dias úteis), implementando os módulos em `src/` e escrevendo testes unitários com `node:test`.
 
 ### 2. Exemplo de prompt que funcionou bem
 

@@ -14,6 +14,8 @@ Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite loca
 - `src/coleta_scraping.ts` — coleta sem API pronta do IMA-B na ANBIMA (respeitando `robots.txt` e pausas).
 - `src/analise.ts` — alinhamento das séries, métricas de risco/retorno e geração de gráficos PNG em `output/`.
 - `src/types.ts` — tipos TypeScript compartilhados.
+- `specs/` — especificações de implementação em formato SDD leve (`specs/inicial/` e `specs/opcionais/`).
+- `tests/` — testes unitários (`node:test` via `tsx`).
 - `data/` — banco SQLite local (`indicadores.db`).
 - `output/` — gráficos PNG e tabelas geradas para o `README.md`.
 
@@ -24,6 +26,7 @@ Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite loca
 - `npm run coleta:scraping` — executa apenas o scraping do IMA-B.
 - `npm run analise` — executa apenas os cálculos e regenera gráficos/tabelas a partir do SQLite.
 - `npm run typecheck` — valida tipos com `tsc --noEmit`.
+- `npm test` — executa os testes unitários (`tsx --test tests`).
 
 ## Invariantes e regras de domínio (não violar)
 
@@ -52,6 +55,7 @@ Pipeline de dados em TypeScript (Node.js) para coletar, armazenar em SQLite loca
 
 ## Fluxo de trabalho com IA e Git
 
+- **Especificação antes do código (SDD leve)**: planejar e documentar funcionalidades em `specs/` usando **1 arquivo Markdown detalhado por etapa/funcionalidade** reunindo tudo (resumo no topo, requisitos, arquitetura/decisões técnicas, critérios de pronto e dúvidas frequentes), sem dividir cada feature em múltiplos arquivos burocráticos (`spec.md` + `plan.md` + `tasks.md`).
 - Antes de implementar mudanças não triviais, explicar brevemente a abordagem e o porquê das escolhas técnicas.
 - Ao concluir uma funcionalidade ou alteração relevante, apresentar sempre um resumo claro explicando **o que foi alterado em cada arquivo e o porquê** (em ordem útil para revisão e aprendizado).
 - Fazer commits pequenos e incrementais por funcionalidade usando **Conventional Commits** (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`), sempre com mensagens curtas, claras e em **português (PT-BR)**.
