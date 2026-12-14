@@ -27,13 +27,19 @@ Registro consolidado do uso de IA e das decisões arquiteturais (ADR simplificad
 
 ## 3. Erros cometidos pela IA (como foram percebidos e corrigidos)
 
-### Erro #1 — Sobreposição visual nos gráficos PNG (ECharts SSR)
+### Erro #1 — Coleta *fail-fast* travando o pipeline quando uma API falhava
+- **O que a IA fez**: implementou `execColetaApi` abortando todo o loop caso qualquer indicador falhasse na carga inicial.
+- **Como foi percebido**: ao apagar `data/indicadores.db` manualmente e rodar o pipeline do zero, o BCB SGS (CDI) retornou erro `5xx` e impediu que IPCA, Ibovespa e Dólar PTAX fossem coletados.
+- **Como foi corrigido**: isolamento de falhas por indicador em `src/coleta_api.ts` (`falhas.push(codigo)` + `continue` com aviso claro), permitindo salvar o restante e reexecutar o pipeline de forma idempotente quando a fonte voltar.
+- **Aprendizado**: em pipelines com múltiplas fontes externas instáveis, falha parcial isolada + idempotência é muito mais resiliente que abortar tudo no primeiro erro.
+
+### Erro #2 — Sobreposição visual nos gráficos PNG (ECharts SSR)
 - **O que a IA fez**: na primeira geração de `retorno_real_base100.png` e `retorno_nominal_base100.png`, o código executou sem erros, mas `markLine` colocou `"Poder de compra inicial (100)"` sobreposto às curvas iniciais de 2019 e rotacionou os rótulos dos eventos (*Mar/2020 COVID-19* e *Mar/2021 Ciclo alta Selic*) a 90° na vertical.
 - **Como foi percebido**: inspeção visual direta dos PNGs gerados em `output/`.
 - **Como foi corrigido**: rótulo movido para `insideEndTop` (área livre na direita) e `rotate: 0` fixado nos marcadores de eventos.
 - **Aprendizado**: saída visual nunca pode ser validada só por "o script rodou sem erro".
 
-### Erro #2 — Suposições sobre o scraping da ANBIMA e tipagem estrita
+### Erro #3 — Suposições sobre o scraping da ANBIMA e tipagem estrita
 - **O que a IA fez**: inicialmente planejou coletar o IMA-B via `cheerio` no formulário `ima-sh.asp` assumindo `.xls` binário e rótulo fixo `"IMA-B"`; além disso, nos testes do parser de planilha, tipou o parâmetro como `CellValue` sem incluir `null`.
 - **Como foi percebido**: testes reais nos endpoints da ANBIMA (que mostraram 1 dia/POST em `ima-sh.asp`, magic bytes OOXML `504b0304` em `IMAB-HISTORICO.xls` e grafia `"IMA - B"` nos dados recentes) e erro `TS2345` no `npm run typecheck`.
 - **Como foi corrigido**: download do arquivo histórico oficial `IMAB-HISTORICO.xls` via `read-excel-file`, filtro estrito `ehIndiceImaBExato` normalizando espaços ao redor do hífen e assinatura ampliada para `CellValue | null | undefined`.
