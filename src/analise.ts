@@ -925,9 +925,7 @@ export async function execAnalise(
   }
 
   // Determina a janela comum entre os investíveis efetivamente disponíveis no SQLite
-  const primeirasDatas = investiveisDisponiveis
-    .map((s) => s[0]!.data)
-    .sort();
+  const primeirasDatas = investiveisDisponiveis.map((s) => s[0]!.data).sort();
   const ultimasDatas = investiveisDisponiveis
     .map((s) => s[s.length - 1]!.data)
     .sort();
@@ -973,14 +971,21 @@ export async function execAnalise(
   }
   const datasCalendario = serieCalendarioBase.map((p) => p.data);
 
+  // Agrupa todos os indicadores disponíveis numa única lista para calcular métricas, gráficos
+  // e dashboard de forma genérica (evitando repetir ifs para cada ativo).
   interface SerieAtiva {
     codigo: string;
     nome: string;
     cor: string;
     corArea?: string;
+    // true apenas para o CDI + 2% a.a.
+    // serve para desenhá-lo com linha tracejada no gráfico Base 100 e tirá-lo do gráfico de drawdown.
     benchmark: boolean;
+    // serie base 100 apenas nos dias reais do ativo (calc volatilidade, drawdown)
     propria: Cotacao[];
+    // mesma série encaixada no eixo X único (`datasCalendario`) via forward-fill, usada nos gráficos
     alinhamento: ResultadoAlinhamento;
+    // Começa null e é preenchida com a curva real mensal da Equaçao de Fisher
     realMensal: Cotacao[] | null;
   }
 
@@ -992,9 +997,11 @@ export async function execAnalise(
     propria: Cotacao[] | null,
     opcoesSerie?: { benchmark?: boolean; corArea?: string },
   ): void => {
+    // Ignora o indicador caso ele não esteja presente no banco (permite análise parcial)
     if (propria === null) {
       return;
     }
+    // Se já é a série que definiu `datasCalendario` (normalmente CDI), pula o forward-fill
     const alinhamento =
       propria === serieCalendarioBase
         ? { alinhada: propria, diasPreenchidos: 0 }
@@ -1038,6 +1045,8 @@ export async function execAnalise(
     }
   }
 
+  // Usa a primeira curva real como referência do calendário mensal (todas compartilham as mesmas datas
+  // de fechamento com IPCA) e só habilita a seção/gráfico real se todas as séries tiverem curva válida
   const primeiraSerieReal =
     seriesAtivas.find((s) => s.realMensal !== null)?.realMensal ?? null;
   const temRetornoReal =
@@ -1057,8 +1066,7 @@ export async function execAnalise(
 
     ipcaMesesPeriodo = ipcaBruto.filter(
       (p) =>
-        p.data.slice(0, 7) >= mesInicioReal &&
-        p.data.slice(0, 7) <= mesFimReal,
+        p.data.slice(0, 7) >= mesInicioReal && p.data.slice(0, 7) <= mesFimReal,
     );
     ipcaAcumuladoPeriodoReal =
       ipcaMesesPeriodo.reduce((fator, p) => fator * (1 + p.valor / 100), 1) - 1;
