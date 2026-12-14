@@ -39,7 +39,7 @@ indicadores-mercado/
 ├── src/
 │   ├── index.ts              # Orquestrador do pipeline completo
 │   ├── armazenamento.ts      # Camada SQLite (sql.js), schema e upsert idempotente
-│   ├── coleta_api.ts         # Coleta via API (BCB SGS 12/433 + Yahoo Finance ^BVSP)
+│   ├── coleta_api.ts         # Coleta via API (BCB SGS 12/433, BCB Olinda PTAX e Yahoo Finance ^BVSP)
 │   ├── coleta_scraping.ts    # Coleta sem API pronta do IMA-B (planilha oficial ANBIMA)
 │   ├── analise.ts            # Alinhamento, métricas financeiras e geração de gráficos PNG
 │   ├── dashboard.ts          # Montagem e persistência do dashboard HTML interativo
@@ -74,6 +74,8 @@ indicadores-mercado/
 
 - **BCB Dados Abertos (documentação da API `bcdata.sgs` e catálogo de séries):** https://dadosabertos.bcb.gov.br/
 - **BCB SGS Web (consulta de metadados das séries `12` e `433` e ajuda de serviços automatizados):** https://www3.bcb.gov.br/sgspub/localizarseries/localizarSeries.do?method=prepararTelaLocalizarSeries
+- **BCB Olinda — API oficial do Dólar PTAX (`CotacaoDolarPeriodo`):** https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/documentacao
+- **ANBIMA Data — Resultados e histórico oficial do IMA-B:** https://data.anbima.com.br/indices/IMA-B
 - **Yahoo Finance — Histórico do Ibovespa (`^BVSP`):** https://finance.yahoo.com/quote/%5EBVSP/history/
 - **Referência técnica comunitária do endpoint `v8/finance/chart` (`yahoo-finance2`):** https://github.com/gadicc/yahoo-finance2/blob/dev/src/modules/chart.ts
 
@@ -226,6 +228,7 @@ Pedir o mapeamento completo das decisões e conceitos **antes** de gerar código
 1. **Sobreposição e legibilidade nos gráficos PNG (ECharts SSR)**: na primeira renderização de `retorno_real_base100.png` e `retorno_nominal_base100.png`, o código gerado executou sem nenhum erro, mas a configuração de `markLine` colocou o texto `"Poder de compra inicial (100)"` por cima das curvas iniciais de 2019 e rotacionou os rótulos dos eventos (*Mar/2020 COVID-19* e *Mar/2021 Ciclo alta Selic*) a 90° na vertical. O problema só apareceu ao **abrir e inspecionar visualmente os PNGs gerados** e foi corrigido reposicionando o rótulo para `insideEndBottom` (área livre na direita) e fixando `rotate: 0` nos eventos.
 2. **Suposições iniciais sobre o scraping da ANBIMA e tipagem estrita**: no planejamento inicial, a IA assumiu que o IMA-B seria extraído via `cheerio` no formulário `ima-sh.asp` e que a coluna viria sempre como `"IMA-B"` em `.xls` binário. Ao testar as respostas reais da ANBIMA, verificou-se que o formulário limita a consulta a 1 dia por `POST`, que o arquivo `IMAB-HISTORICO.xls` é internamente OOXML (`.xlsx`) e que a ANBIMA alterou a grafia para `"IMA - B"` nos dados recentes — o que exigiu adaptar o parser e o filtro estrito (`ehIndiceImaBExato`). Além disso, nos testes do parser de planilha, a IA tipou a função aceitando apenas `CellValue` sem `null`, erro capturado imediatamente pelo `npm run typecheck` (`TS2345`) e corrigido para `CellValue | null | undefined`.
 3. **Duplicação de utilitários entre módulos (`DRY`)**: ao implementar cada etapa de forma isolada, a IA recriou funções utilitárias idênticas em três arquivos diferentes (`extrairMensagemErro` e `REGEX_DATA_ISO` repetidos em `armazenamento.ts`, `coleta_api.ts` e `coleta_scraping.ts`; `aguardar` e formatação/validação de data ISO em UTC duplicados entre os coletores e o banco). O problema foi identificado na revisão manual linha a linha do código e corrigido extraindo os helpers genéricos para um módulo dedicado (`src/utils.ts`), validado com `npm run typecheck` e os 29 testes unitários.
+4. **Quebra silenciosa do template do dashboard após formatação/lint**: ao aplicar formatação automática (Prettier) em `src/dashboard/template.html`, os placeholders `{{SCRIPT_CALCULOS}}` e `{{SCRIPT_INTERFACE}}` dentro de `<script>` foram reescritos como blocos JavaScript (`{ { SCRIPT_CALCULOS; } }`), fazendo o `.replace()` falhar silenciosamente e gerar `output/dashboard.html` em branco. O teste original não conferia se os scripts inline tinham sido injetados e a pasta local ainda tinha o HTML antigo em disco — o bug só apareceu ao **clonar o repositório em outra pasta e rodar do zero**. Corrigido usando placeholders em comentários válidos de CSS/JS (`/* {{SCRIPT_CALCULOS}} */`), adicionando falha explícita em `src/dashboard.ts` se algum placeholder não for encontrado e reforçando `tests/dashboard.test.ts` para compilar os scripts inline via `vm.Script`.
 
 ### 4. O que preferi fazer sem IA (e por quê)
 

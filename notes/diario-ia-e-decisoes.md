@@ -38,6 +38,12 @@ Registro consolidado do uso de IA e das decisões arquiteturais (ADR simplificad
 - **Como foi percebido**: testes reais nos endpoints da ANBIMA (que mostraram 1 dia/POST em `ima-sh.asp`, magic bytes OOXML `504b0304` em `IMAB-HISTORICO.xls` e grafia `"IMA - B"` nos dados recentes) e erro `TS2345` no `npm run typecheck`.
 - **Como foi corrigido**: download do arquivo histórico oficial `IMAB-HISTORICO.xls` via `read-excel-file`, filtro estrito `ehIndiceImaBExato` normalizando espaços ao redor do hífen e assinatura ampliada para `CellValue | null | undefined`.
 
+### Erro #3 — Quebra silenciosa da geração do dashboard após formatação/lint
+- **O que a IA fez**: ao formatar os arquivos do projeto (lint/Prettier), `src/dashboard/template.html` teve `{{SCRIPT_CALCULOS}}` e `{{SCRIPT_INTERFACE}}` dentro de `<script>` reformatados como blocos JS (`{ { SCRIPT_CALCULOS; } }`), quebrando a substituição de placeholders em `src/dashboard.ts` sem lançar erro.
+- **Como foi percebido**: ao clonar o repositório em outra pasta e rodar o projeto do zero, `output/dashboard.html` abriu em branco (sem filtros, cards ou gráficos), pois na pasta original o HTML antigo em `output/` (ignorado no Git) ainda mascarava o problema e o teste unitário não validava os scripts inline gerados.
+- **Como foi corrigido**: placeholders protegidos dentro de comentários válidos de CSS/JS (`/* {{CSS}} */`, `/* {{SCRIPT_CALCULOS}} */`, `/* {{SCRIPT_INTERFACE}} */`), validação explícita em `gerarHtmlDashboard` para lançar erro caso algum placeholder não seja encontrado e novo assert em `tests/dashboard.test.ts` compilando os `<script>` inline com `vm.Script`.
+- **Aprendizado**: sempre testar a entrega em um clone limpo e nunca deixar substituições de template falharem silenciosamente.
+
 ---
 
 ## 4. O que foi feito sem IA (e por quê)
