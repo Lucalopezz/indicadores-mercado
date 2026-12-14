@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, it } from 'node:test';
 import {
   alinharComForwardFill,
   calcularBase100Nivel,
@@ -11,8 +14,21 @@ import {
   calcularSerieDrawdown,
   calcularVolatilidadeAnualizada,
   construirBase100RealMensal,
+  execAnalise,
 } from '../src/analise.js';
+import { abrirBanco } from '../src/armazenamento.js';
 import type { Cotacao } from '../src/types.js';
+
+const diretoriosTemporarios: string[] = [];
+
+afterEach(() => {
+  while (diretoriosTemporarios.length > 0) {
+    const dir = diretoriosTemporarios.pop();
+    if (dir !== undefined) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
 
 function assertQuaseIgual(atual: number, esperado: number, tolerancia: number = 1e-6): void {
   assert.ok(
@@ -166,5 +182,55 @@ describe('analise — volatilidade, drawdown, alinhamento e retornos anuais', ()
     );
     assertQuaseIgual(ipcaAnual['2019']!, 0.21);
     assertQuaseIgual(ipcaAnual['2020']!, 0.05);
+  });
+
+  it('gera análise parcial com sucesso quando BCB SGS (CDI e IPCA) está ausente no banco', async () => {
+    const dirTemp = fs.mkdtempSync(path.join(os.tmpdir(), 'indicadores-analise-parcial-'));
+    diretoriosTemporarios.push(dirTemp);
+    const caminhoBanco = path.join(dirTemp, 'indicadores.db');
+    const pastaOutput = path.join(dirTemp, 'output');
+
+    const banco = await abrirBanco(caminhoBanco);
+    try {
+      banco.salvarIndicador({
+        codigo: 'IMA-B',
+        nome: 'IMA-B',
+        frequencia: 'diaria',
+        unidade: 'indice_pontos',
+        fonte: 'ANBIMA',
+        atualizadoEm: '2026-12-14T00:00:00.000Z',
+      });
+      banco.salvarIndicador({
+        codigo: 'IBOV',
+        nome: 'Ibovespa',
+        frequencia: 'diaria',
+        unidade: 'indice_pontos',
+        fonte: 'Yahoo',
+        atualizadoEm: '2026-12-14T00:00:00.000Z',
+      });
+      banco.salvarCotacoes('IMA-B', [
+        { data: '2019-01-02', valor: 1000 },
+        { data: '2019-01-03', valor: 1010 },
+        { data: '2019-01-04', valor: 1020 },
+      ]);
+      banco.salvarCotacoes('IBOV', [
+        { data: '2019-01-02', valor: 90000 },
+        { data: '2019-01-04', valor: 99000 },
+      ]);
+    } finally {
+      banco.fechar();
+    }
+
+    const resumo = await execAnalise({ caminhoBanco, pastaOutput });
+    assert.deepEqual(resumo.indicadoresAusentes, ['CDI', 'IPCA', 'USD']);
+    assert.equal(resumo.periodoReal, null);
+    assert.equal(resumo.ipcaAcumuladoPeriodoReal, null);
+    assert.equal(resumo.metricas.length, 2);
+    assert.equal(resumo.metricas[0]?.indicador, 'IMA-B');
+    assert.equal(resumo.metricas[0]?.retornoAcumuladoReal, null);
+    assert.equal(fs.existsSync(path.join(pastaOutput, 'retorno_nominal_base100.png')), true);
+    assert.equal(fs.existsSync(path.join(pastaOutput, 'drawdown_historico.png')), true);
+    assert.equal(fs.existsSync(path.join(pastaOutput, 'retorno_real_base100.png')), false);
+    assert.equal(fs.existsSync(path.join(pastaOutput, 'dashboard.html')), true);
   });
 });

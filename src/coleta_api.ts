@@ -574,6 +574,7 @@ export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
   );
 
   const banco = await abrirBanco(caminhoBanco);
+  const falhas: string[] = [];
 
   try {
     for (const item of INDICADORES_API) {
@@ -599,16 +600,20 @@ export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
       try {
         cotacoes = await item.coletar(dataInicial, dataFinal);
       } catch (erro: unknown) {
-        // Na atualização incremental, instabilidades temporárias de uma fonte (ex.: BCB SGS em fim de semana)
-        // não devem apagar o histórico já salvo nem impedir a coleta dos demais indicadores
+        // Instabilidades de uma fonte externa (ex.: BCB SGS fora do ar com HTTP 503) não devem
+        // impedir a coleta dos demais indicadores nem apagar histórico já persistido no SQLite
+        falhas.push(codigo);
         if (ultimaDataBanco !== null) {
           const totalSalvo = banco.contarCotacoes(codigo);
           console.warn(
             `[coleta_api] Aviso: falha ao atualizar ${codigo} incrementalmente (${extrairMensagemErro(erro)}). Mantendo ${totalSalvo} registros já salvos até ${ultimaDataBanco}.`,
           );
-          continue;
+        } else {
+          console.warn(
+            `[coleta_api] Aviso: falha na carga inicial de ${codigo} (${extrairMensagemErro(erro)}). Continuando coleta dos demais indicadores.`,
+          );
         }
-        throw erro;
+        continue;
       }
 
       const atualizadoEm = new Date().toISOString();
@@ -625,6 +630,12 @@ export async function execColetaApi(opcoes?: OpcoesColetaApi): Promise<void> {
 
       console.log(
         `[coleta_api] ${codigo} (${modo}): ${processados} registros coletados | total no banco: ${serieCompleta.length} (${primeira} a ${ultima}).`,
+      );
+    }
+
+    if (falhas.length > 0) {
+      console.warn(
+        `[coleta_api] Concluída com falhas parciais em: ${falhas.join(", ")}.`,
       );
     }
   } finally {

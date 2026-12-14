@@ -362,11 +362,22 @@ export async function execColetaScraping(
       return;
     }
 
-    const cotacoes = await coletarImaBAnbima(
-      dataInicial,
-      dataFinal,
-      urlArquivo,
-    );
+    let cotacoes: Cotacao[];
+    try {
+      cotacoes = await coletarImaBAnbima(dataInicial, dataFinal, urlArquivo);
+    } catch (erro: unknown) {
+      if (ultimaDataBanco !== null) {
+        const totalSalvo = banco.contarCotacoes("IMA-B");
+        console.warn(
+          `[coleta_scraping] Aviso: falha ao atualizar IMA-B incrementalmente (${extrairMensagemErro(erro)}). Mantendo ${totalSalvo} registros já salvos até ${ultimaDataBanco}.`,
+        );
+      } else {
+        console.warn(
+          `[coleta_scraping] Aviso: falha na carga inicial do IMA-B (${extrairMensagemErro(erro)}). Continuando pipeline sem esse indicador.`,
+        );
+      }
+      return;
+    }
     const atualizadoEm = new Date().toISOString();
 
     banco.salvarIndicador({

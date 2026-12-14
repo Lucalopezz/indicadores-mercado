@@ -97,13 +97,18 @@
     }
 
     const dataBase = dados.datasDiarias[iBase];
-    const iBaseReal = ultimoIndiceAte(dados.datasMensais, dataBase);
+    const temSerieReal = dados.datasMensais.length >= 2;
+    const iBaseReal = temSerieReal
+      ? ultimoIndiceAte(dados.datasMensais, dataBase)
+      : 0;
     const datas = dados.datasDiarias.slice(iBase);
-    const datasMensais = dados.datasMensais.slice(iBaseReal);
+    const datasMensais = temSerieReal ? dados.datasMensais.slice(iBaseReal) : [];
 
     const series = dados.series.map((serie) => {
       const nominal = renormalizarBase100(serie.nominal, iBase);
-      const real = renormalizarBase100(serie.real, iBaseReal);
+      const real = temSerieReal
+        ? renormalizarBase100(serie.real, iBaseReal)
+        : [];
 
       // Volatilidade e drawdown ignoram dias de forward-fill (exceto o ponto base de referência)
       const valoresReais = [];
@@ -125,13 +130,26 @@
         real,
         drawdownSerie: calcularSerieDrawdown(nominal),
         retornoNominal: nominal[nominal.length - 1] / 100 - 1,
-        retornoReal: real[real.length - 1] / 100 - 1,
+        retornoReal: temSerieReal ? real[real.length - 1] / 100 - 1 : null,
         volatilidade: calcularVolatilidadeAnualizada(valoresReais),
         drawdownMaximo: dd.maximo,
         dataPico: dd.dataPico,
         dataVale: dd.dataVale,
       };
     });
+
+    if (!temSerieReal) {
+      return {
+        dataBase,
+        dataFim: datas[datas.length - 1],
+        dataBaseReal: null,
+        dataFimReal: null,
+        datas,
+        datasMensais: [],
+        ipcaAcumulado: null,
+        series,
+      };
+    }
 
     // Quando iBaseReal === 0 (início em 02/01/2019), o IPCA de janeiro entra integralmente
     const mesBaseReal = datasMensais[0].slice(0, 7);

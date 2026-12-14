@@ -72,9 +72,12 @@ export function serializarJsonSeguro(dados: unknown): string {
  * lançando erro descritivo antes de gerar um HTML que quebraria no navegador.
  */
 export function validarDadosDashboard(dados: DadosDashboard): void {
-  if (dados.datasDiarias.length < 2 || dados.datasMensais.length < 2) {
+  if (
+    dados.datasDiarias.length < 2 ||
+    (dados.datasMensais.length !== 0 && dados.datasMensais.length < 2)
+  ) {
     throw new Error(
-      "Dashboard requer ao menos 2 datas diárias e 2 datas mensais.",
+      "Dashboard requer ao menos 2 datas diárias e 0 ou ao menos 2 datas mensais.",
     );
   }
   if (dados.series.length === 0) {

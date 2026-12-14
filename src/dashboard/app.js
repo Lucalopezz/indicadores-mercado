@@ -51,6 +51,7 @@
   }
 
   function classeSinal(valor) {
+    if (valor === null || valor === undefined) return "";
     if (valor < 0) return "negativo";
     if (valor > 0) return "positivo";
     return "";
@@ -341,10 +342,14 @@
       botao.setAttribute("aria-pressed", ativo ? "true" : "false");
     });
 
+    const textoReal =
+      resultado.dataBaseReal !== null
+        ? ` · Real (fechamentos mensais): ${formatarDataBr(resultado.dataBaseReal)} a ${formatarDataBr(resultado.dataFimReal)}` +
+          ` · IPCA acumulado na janela: ${formatarPercentual(resultado.ipcaAcumulado, true)}`
+        : " · Retorno real indisponível (IPCA ausente no banco)";
+
     document.getElementById("info-periodo").textContent =
-      `Nominal: ${formatarDataBr(resultado.dataBase)} a ${formatarDataBr(resultado.dataFim)}` +
-      ` · Real (fechamentos mensais): ${formatarDataBr(resultado.dataBaseReal)} a ${formatarDataBr(resultado.dataFimReal)}` +
-      ` · IPCA acumulado na janela: ${formatarPercentual(resultado.ipcaAcumulado, true)}`;
+      `Nominal: ${formatarDataBr(resultado.dataBase)} a ${formatarDataBr(resultado.dataFim)}${textoReal}`;
 
     document.getElementById("nota-nominal").textContent =
       `Base 100 no fechamento de ${formatarDataBr(resultado.dataBase)}. Role o mouse sobre o gráfico ou use o controle inferior para dar zoom.`;
@@ -370,24 +375,37 @@
       true,
     );
 
-    instancias.real.setOption(
-      criarOpcaoGrafico(
-        resultado.datasMensais,
-        resultado.series.map((s) => ({
-          nome: s.nome,
-          cor: s.cor,
-          benchmark: s.benchmark,
-          valores: s.real.map((v) => Number(v.toFixed(4))),
-        })),
-        {
-          escala: true,
-          formatoValor: formatarIndice,
-          formatoEixo: "{value}",
-          linhaBase100: true,
+    if (resultado.datasMensais.length >= 2) {
+      instancias.real.setOption(
+        criarOpcaoGrafico(
+          resultado.datasMensais,
+          resultado.series.map((s) => ({
+            nome: s.nome,
+            cor: s.cor,
+            benchmark: s.benchmark,
+            valores: s.real.map((v) => Number(v.toFixed(4))),
+          })),
+          {
+            escala: true,
+            formatoValor: formatarIndice,
+            formatoEixo: "{value}",
+            linhaBase100: true,
+          },
+        ),
+        true,
+      );
+    } else {
+      instancias.real.clear();
+      instancias.real.setOption({
+        backgroundColor: "#ffffff",
+        title: {
+          text: "Retorno real indisponível (IPCA ausente no banco)",
+          left: "center",
+          top: "middle",
+          textStyle: { color: "#475569", fontSize: 14, fontFamily: FONTE },
         },
-      ),
-      true,
-    );
+      });
+    }
 
     instancias.drawdown.setOption(
       criarOpcaoGrafico(

@@ -257,4 +257,22 @@ describe('dashboard — paridade matemática do recálculo no navegador', () => 
     assert.equal(ibov2020.dataPico, '2020-01-31');
     assert.equal(ibov2020.dataVale, '2020-02-28');
   });
+
+  it('funciona sem séries reais quando IPCA está ausente no banco', () => {
+    const dados = criarDadosExemplo();
+    dados.datasMensais = [];
+    dados.ipcaMensal = [];
+    dados.resumo.periodoReal = null;
+    dados.resumo.ipcaAcumuladoPeriodoReal = null;
+    for (const s of dados.series) {
+      s.real = [];
+    }
+
+    assert.doesNotThrow(() => validarDadosDashboard(dados));
+    const calc = carregarCalculosNavegador();
+    const janela = calc.calcularJanela(dados, '2019-01-02');
+    assert.equal(janela.dataBaseReal, null);
+    assert.equal(janela.ipcaAcumulado, null);
+    assert.equal(janela.series[0]?.retornoReal, null);
+  });
 });
