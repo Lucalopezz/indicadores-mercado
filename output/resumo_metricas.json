@@ -1,8 +1,8 @@
 {
   "periodoNominal": {
     "inicio": "2019-01-02",
-    "fim": "2026-12-10",
-    "diasUteisCalendario": 1995
+    "fim": "2026-12-14",
+    "diasUteisCalendario": 1997
   },
   "periodoReal": {
     "inicio": "2019-01-02",
@@ -15,45 +15,45 @@
   "metricas": [
     {
       "indicador": "CDI",
-      "retornoAcumuladoNominal": 1.0728013618631813,
+      "retornoAcumuladoNominal": 1.074907365237232,
       "retornoAcumuladoReal": 0.36142631049766405,
-      "volatilidadeAnualizada": 0.0026188730508558047,
+      "volatilidadeAnualizada": 0.0026185353615643396,
       "drawdownMaximo": 0,
       "dataPicoDrawdown": "2019-01-02",
       "dataValeDrawdown": "2019-01-02"
     },
     {
       "indicador": "CDI + 2% a.a.",
-      "retornoAcumuladoNominal": 1.424422192478171,
+      "retornoAcumuladoNominal": 1.4272668972168123,
       "retornoAcumuladoReal": 0.5913718940269843,
-      "volatilidadeAnualizada": 0.002619078854842577,
+      "volatilidadeAnualizada": 0.0026187411390138126,
       "drawdownMaximo": 0,
       "dataPicoDrawdown": "2019-01-02",
       "dataValeDrawdown": "2019-01-02"
     },
     {
       "indicador": "IMA-B",
-      "retornoAcumuladoNominal": 0.975106489901759,
+      "retornoAcumuladoNominal": 0.9798692612559841,
       "retornoAcumuladoReal": 0.29876388262397024,
-      "volatilidadeAnualizada": 0.07025477388186291,
+      "volatilidadeAnualizada": 0.07022104742862233,
       "drawdownMaximo": -0.12682645309832735,
       "dataPicoDrawdown": "2020-02-14",
       "dataValeDrawdown": "2020-03-23"
     },
     {
       "indicador": "Ibovespa",
-      "retornoAcumuladoNominal": 0.8191667032918735,
+      "retornoAcumuladoNominal": 0.7970157781391465,
       "retornoAcumuladoReal": 0.2923202434392471,
-      "volatilidadeAnualizada": 0.23743040465022341,
+      "volatilidadeAnualizada": 0.23734054090341858,
       "drawdownMaximo": -0.46815808848136,
       "dataPicoDrawdown": "2020-01-23",
       "dataValeDrawdown": "2020-03-23"
     },
     {
       "indicador": "Dólar (PTAX)",
-      "retornoAcumuladoNominal": 0.4857883145485167,
+      "retornoAcumuladoNominal": 0.49464956600595933,
       "retornoAcumuladoReal": -0.051646339398146335,
-      "volatilidadeAnualizada": 0.14252820516880021,
+      "volatilidadeAnualizada": 0.14246653364087777,
       "drawdownMaximo": -0.22227649397022164,
       "dataPicoDrawdown": "2020-05-14",
       "dataValeDrawdown": "2022-04-04"
@@ -68,7 +68,7 @@
       "2023": 0.1303943452553773,
       "2024": 0.10875983174468606,
       "2025": 0.14324226892249192,
-      "2026": 0.13232834163176932
+      "2026": 0.13347880754320918
     },
     "CDI + 2% a.a.": {
       "2019": 0.08052456555610044,
@@ -78,7 +78,7 @@
       "2023": 0.15273044903713817,
       "2024": 0.13102390284316634,
       "2025": 0.1661071143009083,
-      "2026": 0.1534330174027072
+      "2026": 0.15478640229601948
     },
     "IMA-B": {
       "2019": 0.22417546600379,
@@ -88,7 +88,7 @@
       "2023": 0.16054306709011956,
       "2024": -0.02439397265320531,
       "2025": 0.13168121316957926,
-      "2026": 0.1267616674579981
+      "2026": 0.12947874029444795
     },
     "Ibovespa": {
       "2019": 0.27416164901331697,
@@ -98,7 +98,7 @@
       "2023": 0.21951995346765907,
       "2024": -0.10360323434064922,
       "2025": 0.33954922973321255,
-      "2026": 0.027562451512800568
+      "2026": 0.015050426687354568
     },
     "Dólar (PTAX)": {
       "2019": 0.04435807747117515,
@@ -108,7 +108,7 @@
       "2023": -0.07213906510531465,
       "2024": 0.27905727800384184,
       "2025": -0.11141256076094497,
-      "2026": 0.04216341959872061
+      "2026": 0.0483788892119803
     },
     "IPCA (inflação)": {
       "2019": 0.04306039984113186,
